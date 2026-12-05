@@ -98,7 +98,6 @@ async def test_revenue_question_over_mcp(rt: Runtime) -> None:
     assert res.structured_content["verdict"].startswith("Revenue 2026-12-05")
 
 
-
 async def test_why_did_revenue_drop_over_mcp(rt: Runtime) -> None:
     async with Client(build_server(rt, "troubleshoot")) as client:
         res = await _call(client, "diagnose_revenue_drop", {"day": "yesterday"})
