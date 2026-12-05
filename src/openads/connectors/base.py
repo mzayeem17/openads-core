@@ -5,7 +5,8 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections import defaultdict
 from collections.abc import Iterable
-from datetime import datetime
+from datetime import date, datetime
+from typing import Any
 
 from openads.model import (
     ChangeEvent,
@@ -58,6 +59,21 @@ class Connector(ABC):
     @abstractmethod
     def changes(self, start: datetime, end: datetime) -> list[ChangeEvent]:
         """Change history between two instants (inclusive)."""
+
+    def native_report(
+        self,
+        start: date,
+        end: date,
+        dimensions: list[str],
+        metrics: list[str],
+        filters: dict[str, list[str]] | None = None,
+        interval: str = "day",
+    ) -> dict[str, Any]:
+        """A report in the platform's own dimension and metric names.
+
+        Returns ``{"rows": [...], "timezone": str, "notes": [...], "cached": bool}``.
+        """
+        raise UnsupportedError(f"{self.platform} connector has no native report")
 
     def preview_write(self, action: WriteAction) -> WriteDiff:
         """Describe what ``action`` would change, without changing anything."""

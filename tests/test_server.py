@@ -22,6 +22,7 @@ EXPECTED = {
         "ss_get_demand_tag",
         "pause_or_resume",
         "ss_update_demand_priorities",
+        "ss_supply_demand_map",
     },
     "yield": {
         "list_accounts",
@@ -30,6 +31,9 @@ EXPECTED = {
         "run_report",
         "revenue_summary",
         "change_history",
+        "ss_report",
+        "ss_demand_scorecard",
+        "ss_pod_performance",
     },
     "troubleshoot": {
         "list_accounts",
@@ -41,6 +45,11 @@ EXPECTED = {
         "run_report",
         "revenue_summary",
         "change_history",
+        "ss_report",
+        "ss_supply_demand_map",
+        "ss_demand_scorecard",
+        "ss_pod_performance",
+        "ss_vast_errors",
     },
 }
 
