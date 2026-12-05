@@ -6,8 +6,8 @@ from datetime import datetime, time
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from openads.runtime import Runtime
-from openads.tools.base import RANGE_WORDS, ToolSpec, resolve_range
+from openads_core.runtime import Runtime
+from openads_core.tools.base import RANGE_WORDS, ToolSpec, resolve_range
 
 
 def build(rt: Runtime) -> list[ToolSpec]:

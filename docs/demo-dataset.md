@@ -42,7 +42,7 @@ Noise: a few unrelated changes sit close to the planted ones (a Proseware creati
 
 ## Sample files
 
-`openads demo export DIR` writes:
+`openads-gam demo export DIR` writes:
 
 - `sample_io.csv` — the Tailspin Toys IO. Planted mismatches vs trafficking: Video line end date (+5 days), CPM (18 vs 16 USD), frequency cap (3 vs 1/day); Display line geo (adds GB) and sizes (adds 300×600).
 - `dsp_report.csv` — buyer-side daily delivery for the direct line items, last 30 days. Planted: Wide World Importers mobile counted 22 % lower (rendered vs served); Tailspin Display shifted by the UTC / New York time-zone offset (daily gaps that cancel over the month). Everything else is within ±2.5 %.

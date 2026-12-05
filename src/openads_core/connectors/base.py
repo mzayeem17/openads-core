@@ -8,7 +8,7 @@ from collections.abc import Iterable
 from datetime import date, datetime
 from typing import Any
 
-from openads.model import (
+from openads_core.model import (
     ChangeEvent,
     Entity,
     EntityType,

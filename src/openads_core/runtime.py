@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from openads.cache import ReportCache
-from openads.config import Settings
-from openads.connectors.base import Connector, ConnectorError
-from openads.guard import WriteGuard, load_secret
-from openads.model import Platform
+from openads_core.cache import ReportCache
+from openads_core.config import Settings
+from openads_core.connectors.base import Connector, ConnectorError
+from openads_core.guard import WriteGuard, load_secret
+from openads_core.model import Platform
+from openads_core.product import Product
 
 
 @dataclass
@@ -53,43 +53,21 @@ class Runtime:
         return self.today() - timedelta(days=1)
 
 
-def build_connectors(settings: Settings, cache: ReportCache | None = None) -> list[Connector]:
-    from openads.connectors.demo.connector import DemoConnector
-
-    out: list[Connector] = []
-    for name in settings.connectors:
-        if name == "demo":
-            out.append(DemoConnector(Platform.GAM, settings.demo_end_date))
-            out.append(DemoConnector(Platform.SPRINGSERVE, settings.demo_end_date))
-        elif name == "springserve":
-            from openads.connectors.springserve.connector import (
-                DEFAULT_BASE_URL,
-                SpringServeConnector,
-            )
-
-            out.append(
-                SpringServeConnector(
-                    email=os.environ.get("SPRINGSERVE_EMAIL", ""),
-                    password=os.environ.get("SPRINGSERVE_PASSWORD", ""),
-                    base_url=os.environ.get("SPRINGSERVE_BASE_URL") or DEFAULT_BASE_URL,
-                    account_name=os.environ.get("SPRINGSERVE_ACCOUNT_NAME") or "SpringServe",
-                    timezone=os.environ.get("SPRINGSERVE_TIMEZONE") or "America/New_York",
-                    cache=cache,
-                )
-            )
-        elif name == "gam":
-            raise ConnectorError(
-                "The live GAM connector is not built yet. "
-                "Use OPENADS_CONNECTORS=demo or springserve."
-            )
-        else:
-            raise ConnectorError(f"unknown connector {name!r}; use demo, gam or springserve")
-    return out
+def build_connectors(
+    product: Product, settings: Settings, cache: ReportCache | None = None
+) -> list[Connector]:
+    factory = product.connectors.get(settings.mode)
+    if factory is None:
+        raise ConnectorError(
+            f"unknown mode {settings.mode!r} for {product.title}; set {product.mode_env} to one "
+            f"of: {', '.join(product.connectors)}"
+        )
+    return factory(settings, cache or ReportCache())
 
 
-def build_runtime(settings: Settings) -> Runtime:
+def build_runtime(product: Product, settings: Settings) -> Runtime:
     cache = ReportCache(settings.home / "cache.sqlite")
-    connectors = build_connectors(settings, cache)
+    connectors = build_connectors(product, settings, cache)
     guard = WriteGuard(
         enabled=settings.enable_writes,
         secret=load_secret(settings.home),

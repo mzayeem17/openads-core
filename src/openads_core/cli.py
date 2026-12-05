@@ -1,0 +1,82 @@
+"""Command line for an OpenAds product: ``serve``, ``tools``, ``call``."""
+
+import json
+from typing import Annotated
+
+import typer
+
+from openads_core.config import Settings
+from openads_core.product import CREDIT, Product
+from openads_core.profiles import PROFILES, select_tools
+from openads_core.runtime import Runtime, build_runtime
+
+
+def make_cli(product: Product) -> typer.Typer:
+    """A typer app for ``product``; the product's ``extend_cli`` can add commands."""
+    app = typer.Typer(help=f"{product.title} — {CREDIT}", no_args_is_help=True)
+    names = ", ".join({**PROFILES, **product.profiles})
+
+    def runtime() -> Runtime:
+        return build_runtime(product, Settings.from_env(product.mode_env))
+
+    def _version(value: bool) -> None:
+        if value:
+            typer.echo(f"{product.name} {product.version}")
+            raise typer.Exit()
+
+    @app.callback()
+    def main(
+        version: Annotated[
+            bool,
+            typer.Option(
+                "--version", callback=_version, is_eager=True, help="Show the version and exit."
+            ),
+        ] = False,
+    ) -> None:
+        """Command line."""
+
+    @app.command()
+    def serve(
+        profile: Annotated[str, typer.Option(help=f"Tool set: {names}")] = "all",
+        transport: Annotated[str, typer.Option(help="stdio or http")] = "stdio",
+        host: Annotated[str, typer.Option(help="HTTP bind address")] = "127.0.0.1",
+        port: Annotated[int, typer.Option(help="HTTP port")] = 8765,
+    ) -> None:
+        """Run the MCP server (stdio for Claude Desktop / Claude Code)."""
+        from openads_core.server import build_server
+
+        server = build_server(product, runtime(), profile)
+        if transport == "stdio":
+            server.run("stdio")
+        elif transport == "http":
+            server.run("streamable-http", host=host, port=port)
+        else:
+            raise typer.BadParameter("transport must be stdio or http")
+
+    @app.command()
+    def tools(profile: Annotated[str, typer.Option(help=f"Tool set: {names}")] = "all") -> None:
+        """List the tools a profile exposes."""
+        from openads_core.tools import all_tools
+
+        for spec in select_tools(all_tools(product, runtime()), profile, product.profiles):
+            doc = (spec.fn.__doc__ or "").strip().splitlines()[0]
+            flag = " [write]" if spec.write else ""
+            typer.echo(f"{spec.name:30s}{flag:8s} {doc}")
+
+    @app.command()
+    def call(
+        tool: Annotated[str, typer.Argument(help="Tool name")],
+        args: Annotated[str, typer.Argument(help="JSON object of arguments")] = "{}",
+    ) -> None:
+        """Call one tool directly and print its JSON result (handy for scripts and debugging)."""
+        from openads_core.tools import all_tools
+
+        specs = {s.name: s for s in all_tools(product, runtime())}
+        if tool not in specs:
+            raise typer.BadParameter(f"unknown tool {tool!r}")
+        result = specs[tool].fn(**json.loads(args))
+        typer.echo(json.dumps(result, indent=2, default=str, ensure_ascii=False))
+
+    if product.extend_cli:
+        product.extend_cli(app)
+    return app

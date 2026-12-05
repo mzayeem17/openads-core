@@ -3,10 +3,10 @@ from datetime import timedelta
 import pytest
 from conftest import END
 
-from openads.connectors.base import Connector, ConnectorError, UnsupportedError, group_rows
-from openads.connectors.demo.connector import DemoConnector
-from openads.model import Dimension as D
-from openads.model import EntityType, MetricRow, Money, Platform, ReportQuery, WriteAction
+from openads_core.connectors.base import Connector, ConnectorError, UnsupportedError, group_rows
+from openads_core.connectors.demo.connector import DemoConnector
+from openads_core.model import Dimension as D
+from openads_core.model import EntityType, MetricRow, Money, Platform, ReportQuery, WriteAction
 
 
 def test_filters_match_ids_and_names(gam: DemoConnector) -> None:

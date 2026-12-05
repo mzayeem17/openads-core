@@ -14,9 +14,9 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-from openads.analysis.baseline import same_weekdays
-from openads.connectors.base import Connector
-from openads.model import Dimension, MetricRow, ReportQuery
+from openads_core.analysis.baseline import same_weekdays
+from openads_core.connectors.base import Connector
+from openads_core.model import Dimension, MetricRow, ReportQuery
 
 DRILL_DIMS = (
     Dimension.SITE,

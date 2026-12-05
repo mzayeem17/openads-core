@@ -7,10 +7,10 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from openads.analysis.baseline import DEFAULT_Z, Baseline, same_weekdays, weekday_baseline
-from openads.analysis.bridge import Bridge, Side, revenue_bridge
-from openads.analysis.causes import GOOGLE_WORDS, outside_causes, score_changes
-from openads.analysis.drill import (
+from openads_core.analysis.baseline import DEFAULT_Z, Baseline, same_weekdays, weekday_baseline
+from openads_core.analysis.bridge import Bridge, Side, revenue_bridge
+from openads_core.analysis.causes import GOOGLE_WORDS, outside_causes, score_changes
+from openads_core.analysis.drill import (
     daily_slices,
     drill_down,
     hourly_profile,
@@ -18,10 +18,17 @@ from openads.analysis.drill import (
     start_hour,
     tail_start,
 )
-from openads.connectors.base import Connector
-from openads.model import DEMAND_DIMENSIONS, Dimension, Entity, MetricRow, ReportQuery, sum_rows
-from openads.runtime import Runtime
-from openads.tools.base import (
+from openads_core.connectors.base import Connector
+from openads_core.model import (
+    DEMAND_DIMENSIONS,
+    Dimension,
+    Entity,
+    MetricRow,
+    ReportQuery,
+    sum_rows,
+)
+from openads_core.runtime import Runtime
+from openads_core.tools.base import (
     RANGE_WORDS,
     ToolSpec,
     fmt_pct,
@@ -29,7 +36,7 @@ from openads.tools.base import (
     previous_period,
     resolve_range,
 )
-from openads.tools.yield_ import parse_dimensions
+from openads_core.tools.yield_ import parse_dimensions
 
 ANOMALY_METRICS = ("revenue", "requests", "fill_rate", "ecpm")
 DRIVER_WORDS = {"requests": "request volume", "fill": "fill rate", "ecpm": "eCPM"}

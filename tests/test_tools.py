@@ -1,15 +1,18 @@
 from typing import Any
 
 import pytest
+from conftest import PRODUCT
 
-from openads.connectors.base import ConnectorError
-from openads.runtime import Runtime
-from openads.tools import all_tools
-from openads.tools.base import previous_period, resolve_range
+from openads_core.connectors.base import ConnectorError
+from openads_core.model import EntityType, Platform
+from openads_core.runtime import Runtime
+from openads_core.tools import all_tools
+from openads_core.tools.adops import entity_detail
+from openads_core.tools.base import previous_period, resolve_range
 
 
 def tools(rt: Runtime) -> dict[str, Any]:
-    return {s.name: s.fn for s in all_tools(rt)}
+    return {s.name: s.fn for s in all_tools(PRODUCT, rt)}
 
 
 def test_resolve_range_words(rt: Runtime) -> None:
@@ -60,16 +63,14 @@ def test_find_campaign_is_typo_tolerant(rt: Runtime) -> None:
     assert adatum and all(h["platform"] == "springserve" for h in adatum)
 
 
-def test_get_entity_tools(rt: Runtime) -> None:
-    t = tools(rt)
-    li = t["get_line_item"]("li-5101")
+def test_entity_detail(rt: Runtime) -> None:
+    li = entity_detail(rt, "li-5101", Platform.GAM, (EntityType.LINE_ITEM,))
     assert li["entity"]["attributes"]["sizes"] == ["300x250", "728x90"]
     assert li["creatives"][0]["attributes"]["size"] == "970x250"
-    assert t["get_line_item"]("Woodgrove Bank")["entity"]["id"] == "li-5101"
-    dt = t["ss_get_demand_tag"]("dt-8005")
-    assert dt["entity"]["attributes"]["timeout_ms"] == 2500
+    by_name = entity_detail(rt, "Woodgrove Bank", Platform.GAM, (EntityType.LINE_ITEM,))
+    assert by_name["entity"]["id"] == "li-5101"
     with pytest.raises(ConnectorError):
-        t["get_line_item"]("dt-8001")
+        entity_detail(rt, "dt-8001", Platform.GAM, (EntityType.LINE_ITEM,))
 
 
 def test_revenue_summary_previous_week(rt: Runtime) -> None:
@@ -123,15 +124,6 @@ def test_write_tools_through_guard(rt: Runtime, rt_readonly: Runtime) -> None:
         "dt-8005", "pause", dry_run=False, confirm_token=dry["confirm_token"]
     )
     assert done["verdict"].startswith("Applied")
-
-    # Reorder: move Fourth Coffee above Coho on st-601; every other tag is kept.
-    dry = t["ss_update_demand_priorities"](
-        "st-601", [{"demand_tag_id": "dt-8005", "tier": 2, "priority": 1}]
-    )
-    after = dry["diff"]["changes"][0]["after"]
-    assert len(after) == 5 and after[1]["demand_tag_id"] in ("dt-8002", "dt-8005")
-    with pytest.raises(ConnectorError):
-        t["ss_update_demand_priorities"]("st-999", [])
 
     ro = tools(rt_readonly)["pause_or_resume"]("li-5001", "pause")
     assert ro["writes_enabled"] is False and "OPENADS_ENABLE_WRITES" in ro["next_step"]

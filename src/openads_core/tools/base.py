@@ -7,8 +7,8 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
 
-from openads.model import MetricRow, Money
-from openads.runtime import Runtime
+from openads_core.model import MetricRow, Money
+from openads_core.runtime import Runtime
 
 GROUPS = ("admin", "adops", "yield", "troubleshoot")
 

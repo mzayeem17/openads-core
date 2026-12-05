@@ -5,13 +5,25 @@ from pathlib import Path
 
 import pytest
 
-from openads.cache import ReportCache
-from openads.connectors.demo.connector import DemoConnector
-from openads.guard import WriteGuard
-from openads.model import Platform
-from openads.runtime import Runtime
+from openads_core.cache import ReportCache
+from openads_core.connectors.demo.connector import DemoConnector, demo_connectors
+from openads_core.guard import WriteGuard
+from openads_core.model import Platform
+from openads_core.product import Product
+from openads_core.runtime import Runtime
 
 END = date(2026, 12, 5)  # a Saturday: tests must handle weekday effects
+
+# A product with both demo platforms, to test the shared pieces.
+PRODUCT = Product(
+    name="openads-test",
+    title="OpenAds Test",
+    version="0.0.0",
+    platforms=(Platform.GAM, Platform.SPRINGSERVE),
+    env_prefix="OPENADS_TEST",
+    instructions="Test product.",
+    connectors={"demo": demo_connectors(Platform.GAM, Platform.SPRINGSERVE)},
+)
 
 
 @pytest.fixture
