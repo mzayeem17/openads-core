@@ -29,6 +29,7 @@ from openads.connectors.springserve.vocab import (
 )
 from openads.model import (
     ADDITIVE_MEASURES,
+    DEMAND_DIMENSIONS,
     ChangeEvent,
     Dimension,
     Entity,
@@ -44,7 +45,7 @@ from openads.model import (
 )
 
 MAX_HOURLY_DAYS = 7
-DEMAND_DIMS = {Dimension.DEMAND, Dimension.DEMAND_PARTNER, Dimension.ORDER, Dimension.ADVERTISER}
+DEMAND_DIMS = DEMAND_DIMENSIONS
 DELIVERY = ("impressions", "revenue", "bids", "wins", "errors", "timeouts", "clicks")
 
 

@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from openads.runtime import Runtime
-from openads.tools import admin, adops, springserve, troubleshoot, yield_
+from openads.tools import admin, adops, revenue, springserve, troubleshoot, yield_
 from openads.tools.base import ToolSpec
 
-MODULES = (admin, adops, yield_, troubleshoot, springserve)
+MODULES = (admin, adops, yield_, troubleshoot, springserve, revenue)
 
 
 def all_tools(rt: Runtime) -> list[ToolSpec]:

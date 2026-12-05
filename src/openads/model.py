@@ -109,6 +109,12 @@ class Dimension(StrEnum):
     VAST_ERROR_CODE = "vast_error_code"
 
 
+# Dimensions that split by demand: rows at this level count demand requests, not supply requests.
+DEMAND_DIMENSIONS = frozenset(
+    {Dimension.DEMAND, Dimension.DEMAND_PARTNER, Dimension.ORDER, Dimension.ADVERTISER}
+)
+
+
 class Measure(StrEnum):
     """Additive measures stored on every row. Rates are derived, never stored."""
 

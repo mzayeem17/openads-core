@@ -34,6 +34,9 @@ EXPECTED = {
         "ss_report",
         "ss_demand_scorecard",
         "ss_pod_performance",
+        "diagnose_revenue_drop",
+        "revenue_bridge",
+        "detect_anomalies",
     },
     "troubleshoot": {
         "list_accounts",
@@ -50,6 +53,9 @@ EXPECTED = {
         "ss_demand_scorecard",
         "ss_pod_performance",
         "ss_vast_errors",
+        "diagnose_revenue_drop",
+        "revenue_bridge",
+        "detect_anomalies",
     },
 }
 
@@ -90,6 +96,16 @@ async def test_revenue_question_over_mcp(rt: Runtime) -> None:
         )
     assert not res.is_error
     assert res.structured_content["verdict"].startswith("Revenue 2026-12-05")
+
+
+
+async def test_why_did_revenue_drop_over_mcp(rt: Runtime) -> None:
+    async with Client(build_server(rt, "troubleshoot")) as client:
+        res = await _call(client, "diagnose_revenue_drop", {"day": "yesterday"})
+    assert not res.is_error
+    out = res.structured_content
+    assert out["platform"] == "gam" and out["started_at_hour"] == 11
+    assert out["changes"][0]["entity_id"] == "li-9001"
 
 
 async def test_guarded_write_over_mcp(rt: Runtime, rt_readonly: Runtime) -> None:
