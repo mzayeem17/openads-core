@@ -19,7 +19,12 @@ runner = CliRunner()
 
 @pytest.fixture
 def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    for k in ("OPENADS_CONNECTORS", "OPENADS_ENABLE_WRITES"):
+    for k in (
+        "OPENADS_CONNECTORS",
+        "OPENADS_ENABLE_WRITES",
+        "SPRINGSERVE_EMAIL",
+        "SPRINGSERVE_PASSWORD",
+    ):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("OPENADS_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("OPENADS_DEMO_END_DATE", END.isoformat())
@@ -44,6 +49,8 @@ def test_build_runtime_demo(env: Path) -> None:
     assert rt.yesterday() == END
     assert (env / "home" / "guard.key").exists()
     with pytest.raises(ConnectorError, match="not built yet"):
+        build_connectors(Settings(connectors=["gam"]))
+    with pytest.raises(ConnectorError, match="SPRINGSERVE_EMAIL"):
         build_connectors(Settings(connectors=["springserve"]))
     with pytest.raises(ConnectorError, match="unknown connector"):
         build_connectors(Settings(connectors=["magic"]))
@@ -78,3 +85,11 @@ def test_fixtures_contain_planted_items() -> None:
     )
     ratio = sum(int(r["impressions"]) for r in mobile) / served
     assert 0.74 < ratio < 0.82
+
+
+def test_build_springserve_connector(env: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SPRINGSERVE_EMAIL", "api@example.com")
+    monkeypatch.setenv("SPRINGSERVE_PASSWORD", "pw")
+    monkeypatch.setenv("SPRINGSERVE_ACCOUNT_NAME", "Demo SS")
+    (c,) = build_connectors(Settings(connectors=["springserve"]))
+    assert c.account_name == "Demo SS" and not c.is_demo

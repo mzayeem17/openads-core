@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -52,7 +53,7 @@ class Runtime:
         return self.today() - timedelta(days=1)
 
 
-def build_connectors(settings: Settings) -> list[Connector]:
+def build_connectors(settings: Settings, cache: ReportCache | None = None) -> list[Connector]:
     from openads.connectors.demo.connector import DemoConnector
 
     out: list[Connector] = []
@@ -60,9 +61,26 @@ def build_connectors(settings: Settings) -> list[Connector]:
         if name == "demo":
             out.append(DemoConnector(Platform.GAM, settings.demo_end_date))
             out.append(DemoConnector(Platform.SPRINGSERVE, settings.demo_end_date))
-        elif name in ("gam", "springserve"):
+        elif name == "springserve":
+            from openads.connectors.springserve.connector import (
+                DEFAULT_BASE_URL,
+                SpringServeConnector,
+            )
+
+            out.append(
+                SpringServeConnector(
+                    email=os.environ.get("SPRINGSERVE_EMAIL", ""),
+                    password=os.environ.get("SPRINGSERVE_PASSWORD", ""),
+                    base_url=os.environ.get("SPRINGSERVE_BASE_URL") or DEFAULT_BASE_URL,
+                    account_name=os.environ.get("SPRINGSERVE_ACCOUNT_NAME") or "SpringServe",
+                    timezone=os.environ.get("SPRINGSERVE_TIMEZONE") or "America/New_York",
+                    cache=cache,
+                )
+            )
+        elif name == "gam":
             raise ConnectorError(
-                f"The live {name} connector is not built yet. Use OPENADS_CONNECTORS=demo for now."
+                "The live GAM connector is not built yet. "
+                "Use OPENADS_CONNECTORS=demo or springserve."
             )
         else:
             raise ConnectorError(f"unknown connector {name!r}; use demo, gam or springserve")
@@ -70,14 +88,14 @@ def build_connectors(settings: Settings) -> list[Connector]:
 
 
 def build_runtime(settings: Settings) -> Runtime:
-    connectors = build_connectors(settings)
+    cache = ReportCache(settings.home / "cache.sqlite")
+    connectors = build_connectors(settings, cache)
     guard = WriteGuard(
         enabled=settings.enable_writes,
         secret=load_secret(settings.home),
         audit_path=settings.home / "audit.jsonl",
         used_db=settings.home / "guard.sqlite",
     )
-    cache = ReportCache(settings.home / "cache.sqlite")
     today = None
     demo = [c for c in connectors if c.is_demo]
     if demo and len(demo) == len(connectors):

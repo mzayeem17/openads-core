@@ -28,3 +28,25 @@ Covers build step 1 (Foundation). Later steps (P0.1–P0.7) append their own sec
 
 - Repo names on GitHub (asked before the first push).
 - Live GAM / SpringServe credentials (optional; demo works without).
+
+## P0.5 SpringServe Copilot
+
+| Sub-point (01-brainstorm) | Built as | Notes |
+| --- | --- | --- |
+| 1. Natural-language reporting on any SpringServe dimension or metric | `ss_report` tool + `Connector.native_report` | Takes SpringServe's own dimension and metric names; the model maps the user's words to them. Demo maps names onto unified data; live passes them through. |
+| 2. Supply → demand map | `ss_supply_demand_map` | From supply tags' `demand_tag_priorities`, with partner, rate, status, and last-7-day fill and revenue per tag. |
+| 3. Demand partner scorecard | `ss_demand_scorecard` | Bid, win, timeout, error and fill rates plus revenue per demand request, by partner or demand tag; flags outliers vs the account median. |
+| 4. Router and pod health | `ss_pod_performance` | Pod time fill, slot fill and returned rate per supply tag and router; flags weak pods. Plus `ss_vast_errors` (codes with meaning and usual fix). |
+| 5. Cache reports locally within 10/min | live `SpringServeConnector` | Token auth with refresh, pagination, async reports with 5 s polling, SQLite cache, limiter (240/min, 10/min reports, 3/min domain/bundle reports), percent → fraction, explicit time zone. Tested against a mock SpringServe API; live tests opt-in. |
+
+## P0.1 Revenue Drop Detective
+
+| Sub-point | Built as | Notes |
+| --- | --- | --- |
+| 1. Daily baseline, rolling 28 days, weekday-aware | `analysis/baseline.py` | Expected = mean of the same weekday over the prior 4 weeks; spread from 28 days of residuals, floored at 3 %. |
+| 2. Anomaly flags on revenue, requests, fill, eCPM | `detect_anomalies` | Any slice of site, ad unit, partner, country, device. |
+| 3. Revenue bridge | `analysis/bridge.py`, `revenue_bridge` | Log-mean (LMDI) split of the revenue change into requests, fill and eCPM effects; parts add up exactly. |
+| 4. Drill-down to where and when it started | `analysis/drill.py` | Greedy drill through dimensions by share of the change explained, then hourly vs the baseline to find the first hour. |
+| 5. Cross-check change history | `analysis/causes.py` | Changes from 24 h before to the end of the day, scored by time before the start hour and overlap with the affected slice. |
+| 6. Checklist of outside causes | `analysis/causes.py` | Limited ads, policy, CMP/consent, ads.txt; each marked likely / less likely from the evidence, with how to check. |
+| 7. Slack-ready verdict + evidence table | `diagnose_revenue_drop` | `verdict`, `slack_markdown`, and structured evidence. |
