@@ -46,7 +46,7 @@ Add this to `claude_desktop_config.json` (Settings → Developer → Edit Config
 }
 ```
 
-Then ask: *"Using OpenAds, how did revenue do yesterday compared with last week? What changed?"*
+Then ask: *"Why did revenue drop yesterday?"* In demo mode it finds the planted drop: Google Ad Exchange on mobile at acme-news from 11:00, 20 minutes after a targeting change on the AdX line item.
 
 ## What it does today
 
@@ -62,13 +62,16 @@ Then ask: *"Using OpenAds, how did revenue do yesterday compared with last week?
 | `change_history` | yield, troubleshoot | What changed, when, by whom |
 | `pause_or_resume` | adops | **Write, guarded.** Pause / resume a line item or demand tag |
 | `ss_update_demand_priorities` | adops | **Write, guarded.** Reorder a SpringServe waterfall without dropping tags |
+| `diagnose_revenue_drop` | yield, troubleshoot | **Revenue Drop Detective.** Verdict, revenue bridge, where the drop is (site → partner → device …), the hour it started, the change that lines up, outside causes to check, and a Slack-ready summary |
+| `revenue_bridge` | yield, troubleshoot | Splits a revenue change into request, fill and eCPM effects that add up exactly, optionally per slice |
+| `detect_anomalies` | yield, troubleshoot | Revenue, requests, fill or eCPM outside the normal range for that weekday, per slice |
 | `ss_report` | yield, troubleshoot | SpringServe report in SpringServe's own dimension and metric names (rates as fractions) |
 | `ss_supply_demand_map` | adops, troubleshoot | Which demand tags sit on which supply tags (tier, priority) with recent performance; flags paused, orphaned and idle tags |
 | `ss_demand_scorecard` | yield, troubleshoot | Bid, win, timeout, error and fill rates per partner or demand tag, outliers vs the account median, revenue at risk |
 | `ss_pod_performance` | yield, troubleshoot | CTV pod-time fill, slot fill and returned rate per supply tag and supply router |
 | `ss_vast_errors` | troubleshoot | VAST error codes by demand tag, with meaning, usual cause and fix |
 
-Coming next (see `PLAN.md`): Revenue Drop Detective, Campaign Launch QA against an IO, Discrepancy Reconciler, Delivery Doctor, Floor Lab, morning reports and alerts.
+Coming next (see `PLAN.md`): Campaign Launch QA against an IO, Discrepancy Reconciler, Delivery Doctor, Floor Lab, morning reports and alerts.
 
 ### Persona profiles
 
@@ -137,7 +140,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Never commit real client data or credent
 - The live SpringServe connector is tested against a mock of the API, not yet against a real account; run `uv run pytest -m live` with credentials in `.env` to check yours.
 - SpringServe writes (pause, reorder) work in demo mode only for now.
 - Hourly reports are limited to 7 days.
-- Revenue analysis tools (anomalies, revenue bridge, diagnoses) are not in this release yet.
+- Revenue Drop Detective needs at least 4 weeks of history for a full baseline; with less it uses what there is. Outside causes (limited ads, policy, consent, ads.txt) are judged from the shape of the drop, not checked against Google or the CMP.
 
 ## License
 

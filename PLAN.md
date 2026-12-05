@@ -50,3 +50,8 @@ Covers build step 1 (Foundation). Later steps (P0.1–P0.7) append their own sec
 | 5. Cross-check change history | `analysis/causes.py` | Changes from 24 h before to the end of the day, scored by time before the start hour and overlap with the affected slice. |
 | 6. Checklist of outside causes | `analysis/causes.py` | Limited ads, policy, CMP/consent, ads.txt; each marked likely / less likely from the evidence, with how to check. |
 | 7. Slack-ready verdict + evidence table | `diagnose_revenue_drop` | `verdict`, `slack_markdown`, and structured evidence. |
+
+As built (2026-12-06):
+- The drill picks the split whose top slice is most *concentrated* (share of the gap minus share of expected revenue), so a slice that is down only in line with its size is not chosen.
+- The tool diagnoses every connected platform. Drops that started on the day asked about come first; older drops are reported with their real start. The start is found by walking back days, then checking the evening before.
+- Tools: `diagnose_revenue_drop`, `revenue_bridge`, `detect_anomalies` (yield + troubleshoot profiles).
