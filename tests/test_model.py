@@ -3,7 +3,15 @@ from datetime import date
 import pytest
 from pydantic import ValidationError
 
-from openads.model import Dimension, MetricRow, Money, Platform, ReportQuery, WriteAction, sum_rows
+from openads_core.model import (
+    Dimension,
+    MetricRow,
+    Money,
+    Platform,
+    ReportQuery,
+    WriteAction,
+    sum_rows,
+)
 
 
 def test_money_arithmetic_and_currency_rules() -> None:

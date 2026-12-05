@@ -1,19 +1,33 @@
 # Plan — OpenAds core
 
-Covers build step 1 (Foundation). Later steps (P0.1–P0.7) append their own sections here.
+## 2026-12-06: split into three repos
+
+At the author's request, OpenAds is now three private repos, so each product's name says which platform it is for:
+
+| Repo | Package | What |
+| --- | --- | --- |
+| `openads-core` | `openads_core` | Shared library: model, connector interface, demo world, write guard, cache, analysis, shared tools, product kit (server + CLI) |
+| `openads-gam` | `openads_gam` | OpenAds GAM: end-to-end Google Ad Manager (reporting, order / line-item creation, trafficking QA, pacing, yield, demand channel and partner analysis) |
+| `openads-springserve` | `openads_springserve` | OpenAds SpringServe: live SpringServe connector and the SpringServe Copilot tools |
+
+The products depend on `openads-core` from git (a pinned commit). Each product picks `demo` or `live` mode from `<PRODUCT>_MODE`.
+
+## History (before the split)
+
+Covers build step 1 (Foundation) and the first features, built in one repo before the split. SpringServe and GAM sections now continue in their own repos.
 
 ## Foundation
 
 | Piece | Module | Notes |
 | --- | --- | --- |
-| Unified data model | `openads/model.py` | `Money`, `Platform`, `EntityType`, `Entity`, `MetricRow`, `ReportQuery`, `ChangeEvent`. Rates are fractions; money is `{amount, currency}`; dates ISO 8601, time zone stated on every report. |
-| Connector interface | `openads/connectors/base.py` | `Connector` ABC: `report`, `entities`, `entity`, `changes`, `preview_write`, `apply_write`. Tools only talk to this. |
-| Demo connector | `openads/connectors/demo/` | Deterministic synthetic dataset: 90 days, display + video + CTV, three fictional publishers, GAM and SpringServe views, hourly drill-down, planted scenarios listed in `docs/demo-dataset.md`. Sample IO CSV and DSP report CSV for later tools. |
-| Registry | `openads/connectors/registry.py` | Picks demo or live connectors from env. Live connectors are stubs until credentials exist. |
-| Cache + rate limit | `openads/cache.py` | SQLite report cache with TTL; sliding-window limiter per bucket (SpringServe 240/min, 10/min reports). |
-| Write guard | `openads/guard.py` | Off unless `OPENADS_ENABLE_WRITES=1`; dry-run diff by default; HMAC confirm token bound to the exact action, 10-minute expiry, single use; JSONL audit log. |
-| Profiles | `openads/profiles.py` | `all`, `adops`, `yield`, `troubleshoot`; the server registers only the profile's tools. |
-| Server + CLI | `openads/server.py`, `openads/cli.py` | `openads serve --profile yield --transport stdio`. Foundation tools: `list_accounts`, `inventory_tree`, `find_campaign`, `get_entity`, `run_report`, `revenue_summary`, `change_history`, `pause_or_resume`. |
+| Unified data model | `openads_core/model.py` | `Money`, `Platform`, `EntityType`, `Entity`, `MetricRow`, `ReportQuery`, `ChangeEvent`. Rates are fractions; money is `{amount, currency}`; dates ISO 8601, time zone stated on every report. |
+| Connector interface | `openads_core/connectors/base.py` | `Connector` ABC: `report`, `entities`, `entity`, `changes`, `preview_write`, `apply_write`. Tools only talk to this. |
+| Demo connector | `openads_core/connectors/demo/` | Deterministic synthetic dataset: 90 days, display + video + CTV, three fictional publishers, GAM and SpringServe views, hourly drill-down, planted scenarios listed in `docs/demo-dataset.md`. Sample IO CSV and DSP report CSV for later tools. |
+| Registry | `openads_core/connectors/registry.py` | Picks demo or live connectors from env. Live connectors are stubs until credentials exist. |
+| Cache + rate limit | `openads_core/cache.py` | SQLite report cache with TTL; sliding-window limiter per bucket (SpringServe 240/min, 10/min reports). |
+| Write guard | `openads_core/guard.py` | Off unless `OPENADS_ENABLE_WRITES=1`; dry-run diff by default; HMAC confirm token bound to the exact action, 10-minute expiry, single use; JSONL audit log. |
+| Profiles | `openads_core/profiles.py` | `all`, `adops`, `yield`, `troubleshoot`; the server registers only the profile's tools. |
+| Server + CLI | `openads_core/server.py`, `openads_core/cli.py` | `openads serve --profile yield --transport stdio`. Foundation tools: `list_accounts`, `inventory_tree`, `find_campaign`, `get_entity`, `run_report`, `revenue_summary`, `change_history`, `pause_or_resume`. |
 
 ## Test plan
 

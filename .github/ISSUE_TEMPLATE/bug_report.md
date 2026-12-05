@@ -12,4 +12,4 @@ labels: bug
 
 **Mode:** demo / live GAM / live SpringServe
 
-**Version:** `openads --version`
+**Version:** `openads-gam --version` or `openads-springserve --version`

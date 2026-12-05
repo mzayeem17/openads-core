@@ -6,21 +6,21 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import pytest
-from conftest import END
+from conftest import END, PRODUCT
 
-from openads.analysis.baseline import MIN_SPREAD, Baseline, weekday_baseline
-from openads.analysis.bridge import Side, revenue_bridge
-from openads.analysis.causes import outside_causes, score_changes
-from openads.analysis.drill import HourPoint, drill_down, start_hour, tail_start
-from openads.connectors.demo.connector import DemoConnector
-from openads.connectors.demo.world import PLANTED
-from openads.model import ChangeEvent, Dimension, EntityType, Platform
-from openads.runtime import Runtime
-from openads.tools import all_tools
+from openads_core.analysis.baseline import MIN_SPREAD, Baseline, weekday_baseline
+from openads_core.analysis.bridge import Side, revenue_bridge
+from openads_core.analysis.causes import outside_causes, score_changes
+from openads_core.analysis.drill import HourPoint, drill_down, start_hour, tail_start
+from openads_core.connectors.demo.connector import DemoConnector
+from openads_core.connectors.demo.world import PLANTED
+from openads_core.model import ChangeEvent, Dimension, EntityType, Platform
+from openads_core.runtime import Runtime
+from openads_core.tools import all_tools
 
 
 def call(rt: Runtime, name: str, **kw: Any) -> dict[str, Any]:
-    out: dict[str, Any] = {t.name: t for t in all_tools(rt)}[name].fn(**kw)
+    out: dict[str, Any] = {t.name: t for t in all_tools(PRODUCT, rt)}[name].fn(**kw)
     return out
 
 

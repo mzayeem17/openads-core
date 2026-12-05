@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from openads.model import ChangeEvent, Dimension, Entity
+from openads_core.model import ChangeEvent, Dimension, Entity
 
 # Consent rules (GDPR / UK GDPR) mostly bite in these markets.
 CONSENT_MARKETS = {

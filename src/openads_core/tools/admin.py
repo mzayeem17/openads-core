@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from openads.model import EntityType
-from openads.runtime import Runtime
-from openads.tools.base import ToolSpec
+from openads_core.model import EntityType
+from openads_core.runtime import Runtime
+from openads_core.tools.base import ToolSpec
 
 
 def build(rt: Runtime) -> list[ToolSpec]:

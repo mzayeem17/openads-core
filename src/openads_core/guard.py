@@ -25,8 +25,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from openads.connectors.base import Connector
-from openads.model import WriteAction, WriteDiff
+from openads_core.connectors.base import Connector
+from openads_core.model import WriteAction, WriteDiff
 
 TOKEN_TTL_SECONDS = 600
 

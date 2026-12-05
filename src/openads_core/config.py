@@ -26,19 +26,21 @@ def _flag(name: str) -> bool:
 
 @dataclass
 class Settings:
-    connectors: list[str] = field(default_factory=lambda: ["demo"])
+    mode: str = "demo"  # "demo" or "live"
     enable_writes: bool = False
     home: Path = field(default_factory=lambda: Path.home() / ".openads")
     demo_end_date: date | None = None
 
     @classmethod
-    def from_env(cls, dotenv: Path | None = None) -> Settings:
+    def from_env(cls, mode_env: str = "OPENADS_MODE", dotenv: Path | None = None) -> Settings:
+        """Read settings. ``mode_env`` names the product's mode variable (e.g. OPENADS_GAM_MODE);
+        OPENADS_MODE is the fallback for every product."""
         load_dotenv(dotenv or Path.cwd() / ".env")
-        raw = os.environ.get("OPENADS_CONNECTORS", "demo")
+        mode = os.environ.get(mode_env) or os.environ.get("OPENADS_MODE") or "demo"
         home = os.environ.get("OPENADS_HOME", "").strip()
         end = os.environ.get("OPENADS_DEMO_END_DATE", "").strip()
         return cls(
-            connectors=[c.strip().lower() for c in raw.split(",") if c.strip()] or ["demo"],
+            mode=mode.strip().lower(),
             enable_writes=_flag("OPENADS_ENABLE_WRITES"),
             home=Path(home).expanduser() if home else Path.home() / ".openads",
             demo_end_date=date.fromisoformat(end) if end else None,

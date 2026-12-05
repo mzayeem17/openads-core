@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from openads.model import DERIVED_METRICS, Dimension, MetricRow, ReportQuery, sum_rows
-from openads.runtime import Runtime
-from openads.tools.base import (
+from openads_core.model import DERIVED_METRICS, Dimension, MetricRow, ReportQuery, sum_rows
+from openads_core.runtime import Runtime
+from openads_core.tools.base import (
     RANGE_WORDS,
     ToolSpec,
     fmt_money,

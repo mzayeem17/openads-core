@@ -4,10 +4,10 @@ from datetime import timedelta
 
 from conftest import END
 
-from openads.connectors.demo.connector import DemoConnector
-from openads.connectors.demo.world import DAYS, PLANTED, DemoWorld
-from openads.model import Dimension as D
-from openads.model import EntityType, ReportQuery
+from openads_core.connectors.demo.connector import DemoConnector
+from openads_core.connectors.demo.world import DAYS, PLANTED, DemoWorld
+from openads_core.model import Dimension as D
+from openads_core.model import EntityType, ReportQuery
 
 
 def q(start, end=None, dims=(), **filters):  # type: ignore[no-untyped-def]
@@ -100,7 +100,7 @@ def test_direct_line_items_pacing(gam: DemoConnector) -> None:
 def test_change_history_has_the_planted_causes(gam: DemoConnector, ss: DemoConnector) -> None:
     from datetime import datetime, time
 
-    from openads.connectors.demo.world import TZ
+    from openads_core.connectors.demo.world import TZ
 
     day = gam.changes(datetime.combine(END, time.min, TZ), datetime.combine(END, time.max, TZ))
     assert any(c.entity_id == "li-9001" and c.at.hour == 10 for c in day)

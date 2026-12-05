@@ -4,10 +4,10 @@ from pathlib import Path
 import pytest
 from conftest import END
 
-from openads.cache import SPRINGSERVE_LIMITS, RateLimiter, RateLimitExceeded, ReportCache
-from openads.connectors.demo.connector import DemoConnector
-from openads.guard import WriteBlocked, WriteGuard, load_secret
-from openads.model import Platform, WriteAction
+from openads_core.cache import SPRINGSERVE_LIMITS, RateLimiter, RateLimitExceeded, ReportCache
+from openads_core.connectors.demo.connector import DemoConnector
+from openads_core.guard import WriteBlocked, WriteGuard, load_secret
+from openads_core.model import Platform, WriteAction
 
 
 class Clock:

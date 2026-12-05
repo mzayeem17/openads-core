@@ -22,7 +22,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from openads.model import ChangeEvent, Entity, EntityType, Platform
+from openads_core.model import ChangeEvent, Entity, EntityType, Platform
 
 DAYS = 90
 GAM_ACCOUNT = "demo-gam-10000001"
