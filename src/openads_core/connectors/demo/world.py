@@ -278,6 +278,7 @@ UNITS: list[Unit] = [
         {"desktop": 0.5, "mobile": 0.5},
         300_000,
         0.48,
+        ("640x480v",),
     ),
     Unit(
         "st-601",
@@ -288,6 +289,7 @@ UNITS: list[Unit] = [
         {"ctv": 1.0},
         2 * 160_000,
         0.85,
+        ("1920x1080v",),
         pod_seconds=30,
         slots=2,
         ad_seconds=15,
@@ -301,6 +303,7 @@ UNITS: list[Unit] = [
         {"ctv": 1.0},
         4 * 210_000,
         0.55,
+        ("1920x1080v",),
         pod_seconds=120,
         slots=4,
         ad_seconds=30,
@@ -314,12 +317,56 @@ UNITS: list[Unit] = [
         {"ctv": 1.0},
         4 * 140_000,
         0.70,
+        ("1920x1080v",),
         pod_seconds=120,
         slots=4,
         ad_seconds=30,
     ),
 ]
 UNIT_BY_ID = {u.id: u for u in UNITS}
+
+# Active View: share of impressions measured, and share of measured that were viewable.
+# CTV is not measured by Active View.
+MEASURABILITY = {"display": 0.93, "video": 0.88, "ctv": 0.0}
+VIEWABILITY = {"display": 0.66, "video": 0.74, "ctv": 0.0}
+VIEWABILITY_BY_UNIT = {
+    "au-1001": 0.72,
+    "au-1002": 0.70,
+    "au-1004": 0.38,  # planted: below-the-fold mid-article slot
+    "au-2002": 0.58,
+}
+
+# How readily each size fills, relative to 300x250. Requests split evenly over a unit's sizes;
+# impressions split by request share x this weight, so weak sizes show more unfilled.
+SIZE_FILL_WEIGHT = {
+    "300x250": 1.0,
+    "300x600": 1.05,
+    "728x90": 0.9,
+    "970x250": 0.8,
+    "320x50": 0.5,  # planted: mobile banner demand is thin
+    "640x480v": 1.0,
+    "1920x1080v": 1.0,
+}
+
+
+def unit_viewability(unit_id: str) -> float:
+    u = UNIT_BY_ID[unit_id]
+    return VIEWABILITY_BY_UNIT.get(unit_id, VIEWABILITY[u.fmt])
+
+
+def size_split(unit_id: str, demand_id: str | None = None) -> list[tuple[str, float, float]]:
+    """(size, request share, impression share) for a unit, optionally limited to a line's sizes."""
+    u = UNIT_BY_ID[unit_id]
+    sizes = list(u.sizes) or ["(unknown)"]
+    req = 1 / len(sizes)
+    allowed = sizes
+    if demand_id:
+        wanted = DEMAND_BY_ID[demand_id].attrs.get("sizes")
+        if wanted:
+            allowed = [z for z in sizes if z in wanted] or sizes
+    weights = {z: SIZE_FILL_WEIGHT.get(z, 1.0) if z in allowed else 0.0 for z in sizes}
+    total = sum(weights.values())
+    return [(z, req, weights[z] / total) for z in sizes]
 
 
 @dataclass(frozen=True)
@@ -344,6 +391,15 @@ class Demand:
     end: int = 30
     pacing: float = 1.0
     attrs: dict[str, Any] = field(default_factory=dict, hash=False, compare=False)
+    channel: str = ""  # GAM demand channel; derived from kind when empty
+
+    @property
+    def demand_channel(self) -> str:
+        if self.channel:
+            return self.channel
+        if self.platform == Platform.GAM:
+            return {"direct": "Ad server", "house": "House"}.get(self.kind, "Ad Exchange")
+        return {"direct": "Direct", "house": "House"}.get(self.kind, "Programmatic")
 
 
 DISPLAY_GAM = ("au-1001", "au-1002", "au-1003", "au-1004", "au-2001", "au-2002")
@@ -359,11 +415,12 @@ DEMANDS: list[Demand] = [
         "programmatic",
         DISPLAY_GAM,
         2.60,
-        weight=3.2,
+        weight=4.8,
         bid_rate=0.72,
         order="Programmatic — AdX",
         advertiser="Google Ad Exchange",
         attrs={"line_item_type": "AD_EXCHANGE", "priority": 12},
+        channel="Ad Exchange",
     ),
     Demand(
         "li-9002",
@@ -380,6 +437,7 @@ DEMANDS: list[Demand] = [
         order="Programmatic — AdX",
         advertiser="Google Ad Exchange",
         attrs={"line_item_type": "AD_EXCHANGE", "priority": 12},
+        channel="Ad Exchange",
     ),
     Demand(
         "li-9101",
@@ -394,6 +452,7 @@ DEMANDS: list[Demand] = [
         order="Header Bidding",
         advertiser="Bluefin Exchange",
         attrs={"line_item_type": "PRICE_PRIORITY", "priority": 12},
+        channel="Header bidding",
     ),
     Demand(
         "li-9102",
@@ -408,6 +467,7 @@ DEMANDS: list[Demand] = [
         order="Header Bidding",
         advertiser="Coho SSP",
         attrs={"line_item_type": "PRICE_PRIORITY", "priority": 12},
+        channel="Header bidding",
     ),
     Demand(
         "li-9103",
@@ -422,6 +482,79 @@ DEMANDS: list[Demand] = [
         order="Header Bidding",
         advertiser="Lamna Bidder",
         attrs={"line_item_type": "PRICE_PRIORITY", "priority": 12},
+        channel="Header bidding",
+    ),
+    Demand(
+        "li-9003",
+        "AdSense Backfill — Display",
+        G,
+        "Google AdSense",
+        "programmatic",
+        DISPLAY_GAM,
+        0.95,
+        weight=0.5,
+        order="Programmatic — AdSense",
+        advertiser="Google AdSense",
+        attrs={"line_item_type": "ADSENSE", "priority": 12},
+        channel="AdSense",
+    ),
+    Demand(
+        "yg-9201",
+        "Open Bidding — Kestrel Exchange",
+        G,
+        "Kestrel Exchange",
+        "programmatic",
+        DISPLAY_GAM,
+        2.30,
+        weight=1.1,
+        bid_rate=0.44,
+        timeout_rate=0.02,
+        attrs={"entity_type": "yield_group", "yield_partner": "Kestrel Exchange"},
+        channel="Open Bidding",
+    ),
+    Demand(
+        "yg-9202",
+        "Open Bidding — Osprey Ads",
+        G,
+        "Osprey Ads",
+        "programmatic",
+        DISPLAY_GAM,
+        1.20,
+        weight=0.35,
+        bid_rate=0.22,
+        timeout_rate=0.09,
+        attrs={"entity_type": "yield_group", "yield_partner": "Osprey Ads"},
+        channel="Open Bidding",
+    ),
+    Demand(
+        "li-9301",
+        "PD — Margie's Travel — Desktop Display",
+        G,
+        "Google Ad Exchange",
+        "programmatic",
+        ("au-1001", "au-1002"),
+        11.0,
+        weight=0.35,
+        bid_rate=0.3,
+        countries=("US",),
+        order="Programmatic Deals",
+        advertiser="Margie's Travel",
+        attrs={"line_item_type": "PREFERRED_DEAL", "priority": 12, "deal_id": "pd-10001"},
+        channel="Preferred Deals",
+    ),
+    Demand(
+        "li-9901",
+        "House — Acme Subscriptions Promo",
+        G,
+        "House",
+        "house",
+        ("au-1001", "au-1002", "au-1003", "au-1004"),
+        0.0,
+        weight=0.15,
+        order="House Ads",
+        advertiser="Acme Media (house)",
+        attrs={"line_item_type": "HOUSE", "priority": 16, "creatives": ["cr-7901"]},
+        channel="House",
     ),
     # ---- GAM direct
     Demand(
@@ -444,6 +577,7 @@ DEMANDS: list[Demand] = [
             "priority": 8,
             "sizes": ["640x480v"],
             "frequency_cap": "1 per day",
+            "delivery_rate_type": "EVENLY",
             "key_values": {"genre": ["kids"]},
             "creatives": ["cr-7001"],
         },
@@ -534,6 +668,75 @@ DEMANDS: list[Demand] = [
             "priority": 8,
             "sizes": ["300x250"],
             "creatives": ["cr-7301"],
+        },
+    ),
+    Demand(
+        "li-5401",
+        "Margie's Travel – Winter Sale – Display",
+        G,
+        "Direct",
+        "direct",
+        ("au-1002", "au-2001"),
+        8.5,
+        countries=("US", "CA"),
+        order="Margie's Travel – Winter Sale",
+        advertiser="Margie's Travel",
+        goal=1_200_000,
+        start=-8,
+        end=21,
+        pacing=2.6,
+        attrs={
+            "line_item_type": "STANDARD",
+            "priority": 8,
+            "sizes": ["300x250", "300x600"],
+            "delivery_rate_type": "AS_FAST_AS_POSSIBLE",
+            "creatives": ["cr-7401", "cr-7402"],
+        },
+    ),
+    Demand(
+        "li-5501",
+        "Alpine Ski House – Weekend Push – Display",
+        G,
+        "Direct",
+        "direct",
+        ("au-1001",),
+        10.0,
+        countries=("US",),
+        order="Alpine Ski House – Winter",
+        advertiser="Alpine Ski House",
+        goal=800_000,
+        start=-12,
+        end=2,
+        pacing=1.0,
+        attrs={
+            "line_item_type": "STANDARD",
+            "priority": 8,
+            "sizes": ["728x90", "970x250"],
+            "delivery_rate_type": "EVENLY",
+            "creatives": ["cr-7501", "cr-7502"],
+        },
+    ),
+    Demand(
+        "li-5601",
+        "Trey Research – Clinical Awareness – Display",
+        G,
+        "Direct",
+        "direct",
+        ("au-1002", "au-2001"),
+        12.0,
+        countries=("US",),
+        order="Trey Research – Awareness",
+        advertiser="Trey Research",
+        goal=400_000,
+        start=-2,
+        end=27,
+        pacing=0.0,
+        attrs={
+            "line_item_type": "STANDARD",
+            "priority": 8,
+            "sizes": ["300x250", "728x90"],
+            "delivery_rate_type": "EVENLY",
+            "creatives": ["cr-7601", "cr-7602"],
         },
     ),
     # ---- SpringServe
@@ -687,6 +890,17 @@ EFFECTS: list[Effect] = [
         fmt="video",
         mult={"impressions": 0.60, "revenue": 0.75, "wins": 0.60, "bids": 0.70, "clicks": 0.6},
     ),
+    # S6: Fabrikam Living has a display floor (pr-404) above where its demand clears, for the
+    # whole window: programmatic fill is held down, eCPM is propped up.
+    Effect(
+        "fabrikam_upr_floor",
+        G,
+        start=-DAYS,
+        start_hour=0,
+        site="fabrikam-living",
+        fmt="display",
+        mult={"impressions": 0.72, "revenue": 0.86, "wins": 0.72, "clicks": 0.72, "bids": 0.8},
+    ),
     # S2: Fabrikam CTV endpoint change 3 days ago at 18:00: VAST errors spike, fill drops.
     Effect(
         "fabrikam_vast_errors",
@@ -728,6 +942,24 @@ PLANTED: dict[str, dict[str, Any]] = {
     "underdelivery_springserve": {"demand_tag": "dt-8004", "cause": "tier 3 behind timeouts"},
     "high_timeouts": {"demand_tag": "dt-8005", "timeout_rate": 0.12},
     "low_midroll_pod_fill": {"supply_tag": "st-602", "slot_fill": 0.55},
+    # GAM G2 scenarios
+    "overpacing_gam": {
+        "line_item": "li-5401",
+        "cause": "delivery_rate_type AS_FAST_AS_POSSIBLE; ~260% of even pace, goal early",
+    },
+    "underpacing_competition": {
+        "line_item": "li-5501",
+        "cause": "shares au-1001 with li-5201 sponsorship (priority 4); flight ends in 2 days",
+    },
+    "creative_not_approved": {
+        "line_item": "li-5601",
+        "creatives": {"cr-7601": "disapproved", "cr-7602": "pending_review"},
+    },
+    "low_viewability_unit": {"ad_unit": "au-1004", "viewability": 0.38},
+    "weak_size_fill": {"size": "320x50", "relative_fill": 0.5},
+    "upr_floor_above_clearing": {"pricing_rule": "pr-404", "site": "fabrikam-living"},
+    "upr_overlap": {"ad_unit": "au-2002", "pricing_rules": ["pr-403", "pr-404"]},
+    "weak_open_bidding_partner": {"demand": "yg-9202", "timeout_rate": 0.09},
 }
 
 
@@ -755,6 +987,8 @@ class DemandFact:
     errors: float
     timeouts: float
     clicks: float
+    measurable_impressions: float = 0
+    viewable_impressions: float = 0
 
 
 @dataclass(slots=True)
@@ -778,6 +1012,8 @@ class SupplyFact:
     pod_time_filled: float = 0
     pod_slots_requested: float = 0
     pod_slots_filled: float = 0
+    measurable_impressions: float = 0
+    viewable_impressions: float = 0
 
 
 @dataclass(slots=True)
@@ -819,6 +1055,7 @@ def effect_day_factor(effects: list[Effect], measure: str, offset: int, fmt: str
 
 
 MEASURES = ("requests", "impressions", "revenue", "bids", "wins", "errors", "timeouts", "clicks")
+VIEW_MEASURES = ("measurable_impressions", "viewable_impressions")
 
 
 class DemoWorld:
@@ -928,8 +1165,10 @@ class DemoWorld:
 
             for f in facts:
                 self._apply_effects(f)
+                f.measurable_impressions = f.impressions * MEASURABILITY[u.fmt]
+                f.viewable_impressions = f.measurable_impressions * unit_viewability(uid)
                 self.demand_facts.append(f)
-                for m in MEASURES[1:]:
+                for m in MEASURES[1:] + VIEW_MEASURES:
                     setattr(sf, m, getattr(sf, m) + getattr(f, m))
             if u.pod_seconds:
                 sf.pod_slots_filled = sf.impressions
@@ -1059,6 +1298,7 @@ class DemoWorld:
                     "kind": dm.kind,
                     "targeted_units": list(dm.units),
                     "countries": list(dm.countries) or ["ALL"],
+                    "demand_channel": dm.demand_channel,
                     "rate": {"amount": dm.ecpm, "currency": "USD", "type": "CPM"},
                     "delivered_impressions": round(self.delivered(dm.id)),
                 }
@@ -1072,6 +1312,8 @@ class DemoWorld:
                     }
                 )
             et = EntityType.LINE_ITEM if dm.platform == G else EntityType.DEMAND_TAG
+            if attrs.pop("entity_type", None) == "yield_group":
+                et = EntityType.YIELD_GROUP
             parent = None
             if dm.order:
                 parent = "ord-" + str(zlib.crc32(dm.order.encode()) % 100000)
@@ -1112,7 +1354,18 @@ class DemoWorld:
             ("cr-7201", "Proseware – 728x90", "728x90", "approved"),
             ("cr-7202", "Proseware – 970x250", "970x250", "approved"),
             ("cr-7301", "Wide World – 300x250", "300x250", "approved"),
+            ("cr-7401", "Margie's Travel – 300x250", "300x250", "approved"),
+            ("cr-7402", "Margie's Travel – 300x600", "300x600", "approved"),
+            ("cr-7501", "Alpine Ski House – 728x90", "728x90", "approved"),
+            ("cr-7502", "Alpine Ski House – 970x250", "970x250", "approved"),
+            ("cr-7601", "Trey Research – 300x250", "300x250", "disapproved"),
+            ("cr-7602", "Trey Research – 728x90", "728x90", "pending_review"),
+            ("cr-7901", "Acme Subscriptions – House 300x250", "300x250", "approved"),
         ]
+        policy = {
+            "cr-7601": "Healthcare and medicines: unapproved claim in ad text",
+            "cr-7602": "Awaiting Google review",
+        }
         for cid, name, size, status in creatives:
             self.entities[G].append(
                 Entity(
@@ -1123,23 +1376,47 @@ class DemoWorld:
                     status=status,
                     attributes={
                         "size": size,
+                        "approval_status": status,
+                        "policy_note": policy.get(cid),
                         "click_url": "https://advertiser.example/landing?utm_source=demo",
                         "trackers": ["https://tracker.example/imp?cb=%%CACHEBUSTER%%"],
                     },
                 )
             )
-        self.entities[G].append(
-            Entity(
-                id="pr-401",
-                platform=G,
-                type=EntityType.PRICING_RULE,
-                name="Northwind Video – Video Floor",
-                attributes={
-                    "targeted_units": list(VIDEO_GAM),
-                    "floor": {"amount": 9.0, "currency": "USD"},
-                },
+        upr = [
+            ("pr-401", "Northwind Video – Video Floor", list(VIDEO_GAM), 9.0, ["all"]),
+            (
+                "pr-402",
+                "Acme News – Desktop Display",
+                ["au-1001", "au-1002"],
+                1.80,
+                ["Ad Exchange", "Open Bidding", "Header bidding"],
+            ),
+            (
+                "pr-403",
+                "Network – Mobile Display",
+                ["au-1003", "au-1004", "au-2002"],
+                0.80,
+                ["all"],
+            ),
+            ("pr-404", "Fabrikam Living – Display", ["au-2001", "au-2002"], 3.50, ["all"]),
+        ]
+        for i, (rid, name, units, floor, channels) in enumerate(upr, start=1):
+            self.entities[G].append(
+                Entity(
+                    id=rid,
+                    platform=G,
+                    type=EntityType.PRICING_RULE,
+                    name=name,
+                    attributes={
+                        "targeted_units": units,
+                        "floor": {"amount": floor, "currency": "USD"},
+                        "pricing_type": "FLOOR",
+                        "applies_to_channels": channels,
+                        "priority": i,
+                    },
+                )
             )
-        )
         self.entities[S].append(
             Entity(
                 id="sr-901",
@@ -1281,6 +1558,60 @@ class DemoWorld:
             self.day(10).isoformat(),
         )
         ev(G, self.at(-45, 10, 30), li, "li-9103", "Prebid — Lamna Bidder", yld, "create")
+        ev(
+            G,
+            self.at(-8, 9, 30),
+            li,
+            "li-5401",
+            "Margie's Travel – Winter Sale – Display",
+            ops,
+            "create",
+            "delivery_rate_type",
+            None,
+            "AS_FAST_AS_POSSIBLE",
+        )
+        ev(
+            G,
+            self.at(-12, 14, 0),
+            li,
+            "li-5501",
+            "Alpine Ski House – Weekend Push – Display",
+            ops,
+            "create",
+        )
+        ev(
+            G,
+            self.at(-2, 9, 0),
+            li,
+            "li-5601",
+            "Trey Research – Clinical Awareness – Display",
+            ops,
+            "create",
+        )
+        ev(
+            G,
+            self.at(-2, 13, 10),
+            EntityType.CREATIVE,
+            "cr-7601",
+            "Trey Research – 300x250",
+            "policy-review@ads.example",
+            "update",
+            "approval_status",
+            "pending_review",
+            "disapproved",
+        )
+        ev(
+            G,
+            self.at(-120, 11, 0),
+            EntityType.PRICING_RULE,
+            "pr-404",
+            "Fabrikam Living – Display",
+            yld,
+            "create",
+            "floor",
+            None,
+            "3.50 USD",
+        )
         ss_ops = "partner.ops@contoso-streaming.example"
         ev(
             S,
