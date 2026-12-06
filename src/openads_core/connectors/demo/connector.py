@@ -131,6 +131,7 @@ class DemoConnector(Connector):
             )
         # Writes change only this connector's copy, never the shared world.
         self._entities = copy.deepcopy(self.world.entities[platform])
+        self._changes: list[ChangeEvent] = []
 
     # ------------------------------------------------------------------ reads
     def entities(
@@ -146,7 +147,9 @@ class DemoConnector(Connector):
 
     def changes(self, start: datetime, end: datetime) -> list[ChangeEvent]:
         return [
-            c for c in self.world.changes if c.platform == self.platform and start <= c.at <= end
+            c
+            for c in [*self.world.changes, *self._changes]
+            if c.platform == self.platform and start <= c.at <= end
         ]
 
     def report(self, query: ReportQuery) -> Report:
@@ -315,7 +318,73 @@ class DemoConnector(Connector):
                 return e
         raise ConnectorError(f"no entity {entity_id!r} on {self.platform.value}")
 
+    def _preview_create(self, action: WriteAction) -> WriteDiff:
+        try:
+            new = [Entity.model_validate(x) for x in action.params.get("entities", [])]
+        except ValueError as exc:
+            raise ConnectorError(f"invalid entity in create: {exc}") from exc
+        if not new:
+            raise ConnectorError("create needs at least one entity")
+        existing = {e.id for e in self._entities}
+        ids = [e.id for e in new]
+        dupes = sorted({i for i in ids if ids.count(i) > 1} | (set(ids) & existing))
+        if dupes:
+            raise ConnectorError(f"entities already exist or repeat: {dupes[:10]}")
+        known = existing | set(ids)
+        orphans = sorted({e.parent_id for e in new if e.parent_id and e.parent_id not in known})
+        if orphans:
+            raise ConnectorError(f"unknown parent entities: {orphans}")
+        wrong = [e.id for e in new if e.platform != self.platform]
+        if wrong:
+            raise ConnectorError(f"entities for another platform: {wrong[:10]}")
+        return WriteDiff(
+            action=action,
+            entity_name=str(action.params.get("label") or f"{len(new)} new entities"),
+            changes=[
+                FieldChange(
+                    field=f"create {e.type.value} {e.id}",
+                    before=None,
+                    after={"name": e.name, "status": e.status, "parent_id": e.parent_id}
+                    | e.attributes,
+                )
+                for e in new
+            ],
+            warnings=list(action.params.get("warnings") or []),
+        )
+
+    def _preview_update(self, action: WriteAction) -> WriteDiff:
+        updates = action.params.get("updates") or []
+        if not updates:
+            raise ConnectorError("update needs at least one change")
+        changes = []
+        for u in updates:
+            e = self._find(str(u["entity_id"]))
+            field_name = str(u["field"])
+            if field_name in ("status", "name"):
+                before = getattr(e, field_name)
+            elif field_name.startswith("attributes."):
+                before = e.attributes.get(field_name.split(".", 1)[1])
+            else:
+                raise ConnectorError(f"cannot update field {field_name!r}")
+            changes.append(
+                FieldChange(field=f"{e.id}.{field_name}", before=before, after=u["value"])
+            )
+        unchanged = [c.field for c in changes if c.before == c.after]
+        warnings = list(action.params.get("warnings") or [])
+        if unchanged:
+            warnings.append(f"{len(unchanged)} change(s) already in place: {unchanged[:5]}")
+        return WriteDiff(
+            action=action,
+            entity_name=str(action.params.get("label") or f"{len(changes)} change(s)"),
+            changes=changes,
+            warnings=warnings,
+        )
+
     def preview_write(self, action: WriteAction) -> WriteDiff:
+        if action.kind == "create":
+            return self._preview_create(action)
+        if action.kind == "update":
+            return self._preview_update(action)
         e = self._find(action.entity_id)
         if action.kind == "set_status":
             target = action.params.get("status")
@@ -357,8 +426,46 @@ class DemoConnector(Connector):
             )
         raise UnsupportedError(f"demo connector does not support {action.kind}")
 
+    def _record(self, e: Entity, act: str, fld: str | None, old: Any, new: Any) -> None:
+        from zoneinfo import ZoneInfo
+
+        self._changes.append(
+            ChangeEvent(
+                at=datetime.now(ZoneInfo(self.timezone)),
+                platform=self.platform,
+                account_id=self.account_id,
+                entity_type=e.type,
+                entity_id=e.id,
+                entity_name=e.name,
+                user="openads (demo write)",
+                action=act,
+                field=fld,
+                old_value=None if old is None else str(old),
+                new_value=None if new is None else str(new),
+            )
+        )
+
     def apply_write(self, action: WriteAction) -> WriteDiff:
         diff = self.preview_write(action)
+        if action.kind == "create":
+            for x in action.params["entities"]:
+                ent = Entity.model_validate(x)
+                self._entities.append(ent)
+                self._record(ent, "create", None, None, None)
+            return diff
+        if action.kind == "update":
+            for u in action.params["updates"]:
+                ent = self._find(str(u["entity_id"]))
+                fld = str(u["field"])
+                if fld in ("status", "name"):
+                    old = getattr(ent, fld)
+                    setattr(ent, fld, u["value"])
+                else:
+                    key = fld.split(".", 1)[1]
+                    old = ent.attributes.get(key)
+                    ent.attributes[key] = u["value"]
+                self._record(ent, "update", fld.removeprefix("attributes."), old, u["value"])
+            return diff
         e = self._find(action.entity_id)
         if action.kind == "set_status":
             e.status = action.params["status"]

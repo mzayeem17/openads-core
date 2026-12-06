@@ -340,7 +340,7 @@ class WriteAction(BaseModel):
 
     platform: Platform
     account_id: str
-    kind: str  # "set_status", "set_priorities"
+    kind: str  # set_status, set_priorities, create, update
     entity_id: str
     params: dict[str, Any] = Field(default_factory=dict)
 
