@@ -179,3 +179,12 @@ def test_pricing_rules_and_yield_groups(gam: DemoConnector) -> None:
     assert all(e.attributes["demand_channel"] == "Open Bidding" for e in ygs)
     assert "entity_type" not in ygs[0].attributes
     assert gam.platform == Platform.GAM
+
+
+def test_creative_qa_traps(gam: DemoConnector) -> None:
+    creatives = {e.id: e for e in gam.entities(EntityType.CREATIVE)}
+    assert creatives["cr-7301"].attributes["click_url"].startswith("http://")
+    assert "%%CACHEBUSTER%%" not in creatives["cr-7502"].attributes["trackers"][0]
+    assert set(PLANTED["creative_qa"]) == {"cr-7301", "cr-7502"}
+    clean = [c for k, c in creatives.items() if k not in PLANTED["creative_qa"]]
+    assert all(c.attributes["click_url"].startswith("https://") for c in clean)

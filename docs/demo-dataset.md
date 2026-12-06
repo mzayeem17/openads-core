@@ -59,6 +59,7 @@ Offsets are days relative to the last day (0 = yesterday). Tests assert each one
 | `upr_floor_above_clearing` | Fabrikam display fill ~25 pts below Acme; AdX eCPM below the floor | `pr-404` Fabrikam Living – Display (3.50 USD) | rule predates the window | Pricing-rule review (GAM G4), Floor Lab |
 | `upr_overlap` | Two rules target the same unit | `au-2002` in `pr-403` and `pr-404` | — | Pricing-rule review (GAM G4) |
 | `weak_open_bidding_partner` | 9 % timeouts, lowest win rate | `yg-9202` Osprey Ads | — | Partner leaderboard (GAM G4) |
+| `creative_qa` | Trafficking mistakes on creatives | `cr-7301` click URL is `http://`; `cr-7502` impression tracker has a fixed cache-buster | — | Trafficking QA (GAM G5) |
 
 Noise: a few unrelated changes sit close to the planted ones (a Proseware creative edit on day 0, a Tailspin frequency-cap edit on day −1) so tools must pick the change that matches the affected dimension and time.
 
