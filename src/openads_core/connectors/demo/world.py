@@ -912,6 +912,12 @@ EFFECTS: list[Effect] = [
     ),
 ]
 
+# Planted trafficking mistakes on creatives (for trafficking QA).
+CREATIVE_QA: dict[str, dict[str, Any]] = {
+    "cr-7301": {"click_url": "http://advertiser.example/landing?utm_source=demo"},
+    "cr-7502": {"trackers": ["https://tracker.example/imp?cb=12345"]},
+}
+
 PLANTED: dict[str, dict[str, Any]] = {
     "adx_mobile_fill_drop": {
         "day_offset": 0,
@@ -960,6 +966,10 @@ PLANTED: dict[str, dict[str, Any]] = {
     "upr_floor_above_clearing": {"pricing_rule": "pr-404", "site": "fabrikam-living"},
     "upr_overlap": {"ad_unit": "au-2002", "pricing_rules": ["pr-403", "pr-404"]},
     "weak_open_bidding_partner": {"demand": "yg-9202", "timeout_rate": 0.09},
+    "creative_qa": {
+        "cr-7301": "click URL is not HTTPS",
+        "cr-7502": "impression tracker has a fixed cache-buster",
+    },
 }
 
 
@@ -1378,8 +1388,12 @@ class DemoWorld:
                         "size": size,
                         "approval_status": status,
                         "policy_note": policy.get(cid),
-                        "click_url": "https://advertiser.example/landing?utm_source=demo",
-                        "trackers": ["https://tracker.example/imp?cb=%%CACHEBUSTER%%"],
+                        "click_url": CREATIVE_QA.get(cid, {}).get(
+                            "click_url", "https://advertiser.example/landing?utm_source=demo"
+                        ),
+                        "trackers": CREATIVE_QA.get(cid, {}).get(
+                            "trackers", ["https://tracker.example/imp?cb=%%CACHEBUSTER%%"]
+                        ),
                     },
                 )
             )
