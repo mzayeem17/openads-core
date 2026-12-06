@@ -153,11 +153,16 @@ class WriteGuard:
     @staticmethod
     def _summary(diff: WriteDiff) -> str:
         parts = []
-        for c in diff.changes:
-            if isinstance(c.before, (list, dict)) or isinstance(c.after, (list, dict)):
+        shown = diff.changes if len(diff.changes) <= 5 else diff.changes[:3]
+        for c in shown:
+            if c.field.startswith("create "):
+                parts.append(c.field)
+            elif isinstance(c.before, (list, dict)) or isinstance(c.after, (list, dict)):
                 parts.append(f"{c.field} updated")
             else:
                 parts.append(f"{c.field} {c.before!r} → {c.after!r}")
+        if len(diff.changes) > len(shown):
+            parts.append(f"and {len(diff.changes) - len(shown)} more")
         return f"{diff.action.kind} on {diff.entity_name} ({diff.action.entity_id}): " + "; ".join(
             parts
         )
