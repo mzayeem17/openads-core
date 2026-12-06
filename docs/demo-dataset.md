@@ -15,12 +15,26 @@ Every name is fictional. Domains use the reserved `.example` TLD.
 | SpringServe | Contoso Streaming (`contoso-tv`) | CTV Preroll (2×15 s pod), CTV Midroll (4×30 s pod), one supply router | CTV |
 | SpringServe | Litware FAST Channels (`litware-fast`) | FAST Midroll | CTV |
 
-Demand: AdX backfill, three Prebid bidders (Bluefin Exchange, Coho SSP, Lamna Bidder), five direct GAM line items, and six SpringServe demand tags across tiers 1–4.
+GAM demand covers every demand channel GAM reports:
+
+| Demand channel | Demand |
+| --- | --- |
+| Ad server | 8 direct line items (standard and sponsorship) across 7 advertisers |
+| Ad Exchange | AdX backfill for display and video |
+| Preferred Deals | `li-9301` Margie's Travel deal (US desktop) |
+| Header bidding | Prebid line items for Bluefin Exchange, Coho SSP and Lamna Bidder |
+| Open Bidding | yield groups `yg-9201` Kestrel Exchange and `yg-9202` Osprey Ads |
+| AdSense | AdSense backfill |
+| House | Acme Subscriptions house promo |
+
+GAM also has 4 Unified Pricing Rules (`pr-401`–`pr-404`) and 15 creatives with approval statuses (approved, disapproved, pending review). SpringServe has six demand tags across tiers 1–4; its demand channels are Programmatic, Direct and House.
 
 ## Grain and conventions
 
 - Daily rows by ad unit / supply tag × demand × country (US, GB, CA, IN) × device; hourly drill-down for up to 7 days.
 - At demand level, `requests` are demand requests (calls that reached that demand). At supply level they are ad requests; for CTV pods they are **slot** requests, so fill = slot fill.
+- **Demand channel** (`demand_channel`) is a demand-level dimension. **Ad size** (`ad_size`) works at any level: requests split evenly over a unit's sizes, impressions by size fill weight (320×50 fills about half as well as 300×250). Totals are conserved.
+- **Viewability**: `measurable_impressions` and `viewable_impressions` (Active View). Display is about 93 % measurable and 66 % viewable, web video 88 % / 74 %, CTV is not measured. Derived: `viewability_rate`, `measurability_rate`, `unfilled_impressions`.
 - Weekends: display and web video traffic −16 %, CTV +18 %. A gentle upward trend in traffic and eCPM over the 90 days.
 
 ## Planted scenarios
@@ -37,6 +51,14 @@ Offsets are days relative to the last day (0 = yesterday). Tests assert each one
 | `underdelivery_springserve` | ~60 % of pace | `dt-8004` Adatum Video – Direct (tier 3) | sits behind tiers 1–2 | Delivery Doctor (SpringServe) |
 | `high_timeouts` | Timeout rate ~12 % | `dt-8005` Fourth Coffee DSP – Open | `timeout_ms` raised 2000 → 2500 on day −2 | SpringServe Copilot scorecard |
 | `low_midroll_pod_fill` | Slot fill ~0.51 vs preroll ~0.80 | `st-602` Contoso – CTV Midroll | pod grew 3 → 4 slots on day −14 | SpringServe Copilot pod health |
+| `overpacing_gam` | ~260 % of even pace; 77 % of goal delivered with 30 % of the flight gone | `li-5401` Margie's Travel – Winter Sale | created day −8 with `delivery_rate_type` AS_FAST_AS_POSSIBLE | Pacing / Delivery Doctor (GAM G3) |
+| `underpacing_competition` | ~41 % of pace, flight ends in 2 days | `li-5501` Alpine Ski House – Weekend Push | shares `au-1001` with the priority-4 Proseware sponsorship | Pacing / Delivery Doctor (GAM G3) |
+| `creative_not_approved` | Zero delivery since launch (day −2) | `li-5601` Trey Research | `cr-7601` disapproved (day −2 13:10), `cr-7602` pending review | Delivery Doctor, Trafficking QA (GAM G3, G5) |
+| `low_viewability_unit` | 38 % viewable vs 58–74 % elsewhere | `au-1004` acme-news/mobile/article_mid | below-the-fold slot | Yield analysis (GAM G4) |
+| `weak_size_fill` | 320×50 fills ~47 % vs ~80 % for 300×250 | mobile banner units | thin demand for the size | Unfilled analysis (GAM G4) |
+| `upr_floor_above_clearing` | Fabrikam display fill ~25 pts below Acme; AdX eCPM below the floor | `pr-404` Fabrikam Living – Display (3.50 USD) | rule predates the window | Pricing-rule review (GAM G4), Floor Lab |
+| `upr_overlap` | Two rules target the same unit | `au-2002` in `pr-403` and `pr-404` | — | Pricing-rule review (GAM G4) |
+| `weak_open_bidding_partner` | 9 % timeouts, lowest win rate | `yg-9202` Osprey Ads | — | Partner leaderboard (GAM G4) |
 
 Noise: a few unrelated changes sit close to the planted ones (a Proseware creative edit on day 0, a Tailspin frequency-cap edit on day −1) so tools must pick the change that matches the affected dimension and time.
 

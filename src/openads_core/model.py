@@ -66,6 +66,7 @@ class EntityType(StrEnum):
     CREATIVE = "creative"
     AD_UNIT = "ad_unit"
     PRICING_RULE = "pricing_rule"
+    YIELD_GROUP = "yield_group"  # Open Bidding / mediation yield group
     # SpringServe
     SUPPLY_TAG = "supply_tag"
     DEMAND_TAG = "demand_tag"
@@ -107,11 +108,19 @@ class Dimension(StrEnum):
     DEVICE = "device"
     FORMAT = "format"  # display / video / ctv
     VAST_ERROR_CODE = "vast_error_code"
+    DEMAND_CHANNEL = "demand_channel"  # GAM: Ad server / Ad Exchange / Open Bidding / …
+    AD_SIZE = "ad_size"  # creative size, e.g. 300x250 or 640x480v
 
 
 # Dimensions that split by demand: rows at this level count demand requests, not supply requests.
 DEMAND_DIMENSIONS = frozenset(
-    {Dimension.DEMAND, Dimension.DEMAND_PARTNER, Dimension.ORDER, Dimension.ADVERTISER}
+    {
+        Dimension.DEMAND,
+        Dimension.DEMAND_PARTNER,
+        Dimension.ORDER,
+        Dimension.ADVERTISER,
+        Dimension.DEMAND_CHANNEL,
+    }
 )
 
 
@@ -130,6 +139,8 @@ class Measure(StrEnum):
     POD_TIME_FILLED = "pod_time_filled"
     POD_SLOTS_REQUESTED = "pod_slots_requested"
     POD_SLOTS_FILLED = "pod_slots_filled"
+    MEASURABLE_IMPRESSIONS = "measurable_impressions"  # Active View eligible + measured
+    VIEWABLE_IMPRESSIONS = "viewable_impressions"
 
 
 ADDITIVE_MEASURES: tuple[str, ...] = tuple(m.value for m in Measure)
@@ -158,6 +169,8 @@ class MetricRow(BaseModel):
     pod_time_filled: float = 0
     pod_slots_requested: float = 0
     pod_slots_filled: float = 0
+    measurable_impressions: float = 0
+    viewable_impressions: float = 0
 
     @property
     def fill_rate(self) -> float | None:
@@ -198,6 +211,20 @@ class MetricRow(BaseModel):
     def pod_slot_fill_rate(self) -> float | None:
         return _ratio(self.pod_slots_filled, self.pod_slots_requested)
 
+    @property
+    def unfilled_impressions(self) -> float | None:
+        """Requests that served nothing (supply-level rows only make sense here)."""
+        return max(self.requests - self.impressions, 0.0) if self.requests else None
+
+    @property
+    def viewability_rate(self) -> float | None:
+        """Viewable / measurable impressions (Active View viewable %)."""
+        return _ratio(self.viewable_impressions, self.measurable_impressions)
+
+    @property
+    def measurability_rate(self) -> float | None:
+        return _ratio(self.measurable_impressions, self.impressions)
+
     def measure(self, name: str) -> float:
         """Read any additive measure or derived rate by name (None-safe: missing → 0)."""
         if name == "revenue":
@@ -233,6 +260,9 @@ DERIVED_METRICS: tuple[str, ...] = (
     "timeout_rate",
     "pod_time_fill_rate",
     "pod_slot_fill_rate",
+    "unfilled_impressions",
+    "viewability_rate",
+    "measurability_rate",
 )
 
 

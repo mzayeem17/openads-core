@@ -19,9 +19,11 @@ from openads_core.connectors.demo.world import (
     SS_ACCOUNT,
     TZ_NAME,
     UNIT_BY_ID,
+    VIEW_MEASURES,
     DemandFact,
     DemoWorld,
     effect_hour_factor,
+    size_split,
 )
 from openads_core.model import (
     ADDITIVE_MEASURES,
@@ -43,7 +45,20 @@ from openads_core.product import ConnectorFactory
 
 MAX_HOURLY_DAYS = 7
 DEMAND_DIMS = DEMAND_DIMENSIONS
-DELIVERY = ("impressions", "revenue", "bids", "wins", "errors", "timeouts", "clicks")
+DELIVERY = (
+    "impressions",
+    "revenue",
+    "bids",
+    "wins",
+    "errors",
+    "timeouts",
+    "clicks",
+    *VIEW_MEASURES,
+)
+# Measures that follow requests (not impressions) when a row is split by ad size.
+REQUEST_SIDE = frozenset(
+    {"requests", "bids", "timeouts", "errors", "pod_time_requested", "pod_slots_requested"}
+)
 
 
 @lru_cache(maxsize=4)
@@ -84,6 +99,8 @@ def _dim_value(dim: Dimension, f: Any) -> str:
             return str(f.fmt)
         case Dimension.VAST_ERROR_CODE:
             return str(f.code)
+        case Dimension.DEMAND_CHANNEL:
+            return DEMAND_BY_ID[f.demand].demand_channel
     raise ConnectorError(f"dimension {dim} not supported here")
 
 
@@ -159,6 +176,7 @@ class DemoConnector(Connector):
             facts = self.world.supply_facts
 
         filters = {d: {v.lower() for v in vals} for d, vals in query.filters.items()}
+        size_filter = filters.pop(Dimension.AD_SIZE, None)
         selected = [
             f
             for f in facts
@@ -168,10 +186,34 @@ class DemoConnector(Connector):
         ]
 
         sums: dict[tuple[str, ...], dict[str, float]] = defaultdict(lambda: defaultdict(float))
-        for key, measures in self._emit(selected, dims, facts is self.world.supply_facts):
-            bucket = sums[key]
-            for m, v in measures.items():
-                bucket[m] += v
+        by_size = Dimension.AD_SIZE in used
+        size_pos = dims.index(Dimension.AD_SIZE) if Dimension.AD_SIZE in dims else -1
+        plain: list[Dimension] = [d for d in dims if d != Dimension.AD_SIZE]
+        if by_size:
+            notes.append("ad size split is modelled from each unit's sizes and size fill rates")
+        for f, key, measures in self._emit(selected, plain, facts is self.world.supply_facts):
+            if not by_size:
+                parts = [(key, measures)]
+            else:
+                parts = []
+                demand = getattr(f, "demand", None)
+                for size, req_share, imp_share in size_split(f.unit, demand):
+                    if size_filter and size.lower() not in size_filter:
+                        continue
+                    k = key if size_pos < 0 else (*key[:size_pos], size, *key[size_pos:])
+                    parts.append(
+                        (
+                            k,
+                            {
+                                m: v * (req_share if m in REQUEST_SIDE else imp_share)
+                                for m, v in measures.items()
+                            },
+                        )
+                    )
+            for k, ms in parts:
+                bucket = sums[k]
+                for m, v in ms.items():
+                    bucket[m] += v
 
         rows = []
         for key in sorted(sums):
@@ -198,7 +240,7 @@ class DemoConnector(Connector):
 
     def _emit(
         self, facts: list[Any], dims: list[Dimension], supply: bool
-    ) -> Iterator[tuple[tuple[str, ...], dict[str, float]]]:
+    ) -> Iterator[tuple[Any, tuple[str, ...], dict[str, float]]]:
         hourly = Dimension.HOUR in dims
         plain = [d for d in dims if d != Dimension.HOUR]
 
@@ -212,9 +254,9 @@ class DemoConnector(Connector):
         if not hourly:
             for f in facts:
                 if hasattr(f, "code"):
-                    yield key(f), {"errors": f.errors}
+                    yield f, key(f), {"errors": f.errors}
                 else:
-                    yield key(f), {m: getattr(f, m) for m in ADDITIVE_MEASURES if hasattr(f, m)}
+                    yield f, key(f), {m: getattr(f, m) for m in ADDITIVE_MEASURES if hasattr(f, m)}
             return
 
         # Hourly: split each day using the format's hour curve, honouring planted effects.
@@ -223,6 +265,7 @@ class DemoConnector(Connector):
                 w = HOUR_WEIGHTS[f.fmt]
                 for h in range(24):
                     yield (
+                        f,
                         key(f, h),
                         {
                             "requests": f.requests * w[h],
@@ -240,17 +283,17 @@ class DemoConnector(Connector):
                     if unit.pod_seconds:
                         vals["pod_slots_filled"] = vals["impressions"]
                         vals["pod_time_filled"] = vals["impressions"] * unit.ad_seconds
-                    yield key(d, h), vals
+                    yield d, key(d, h), vals
             return
         for f in facts:
             if hasattr(f, "code"):
                 w = HOUR_WEIGHTS[f.fmt]
                 for h in range(24):
-                    yield key(f, h), {"errors": f.errors * w[h]}
+                    yield f, key(f, h), {"errors": f.errors * w[h]}
             else:
                 for h, vals in self._hour_split(f):
                     vals["requests"] = f.requests * HOUR_WEIGHTS[f.fmt][h]
-                    yield key(f, h), vals
+                    yield f, key(f, h), vals
 
     def _hour_split(self, f: DemandFact) -> Iterator[tuple[int, dict[str, float]]]:
         effects = self.world.effects_for(f)
@@ -258,7 +301,8 @@ class DemoConnector(Connector):
         w = HOUR_WEIGHTS[f.fmt]
         shares: dict[str, list[float]] = {}
         for m in DELIVERY:
-            raw = [w[h] * effect_hour_factor(effects, m, off, h) for h in range(24)]
+            src = "impressions" if m in VIEW_MEASURES else m
+            raw = [w[h] * effect_hour_factor(effects, src, off, h) for h in range(24)]
             total = sum(raw)
             shares[m] = [r / total for r in raw]
         for h in range(24):
