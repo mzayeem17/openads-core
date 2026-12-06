@@ -77,6 +77,42 @@ def make_cli(product: Product) -> typer.Typer:
         result = specs[tool].fn(**json.loads(args))
         typer.echo(json.dumps(result, indent=2, default=str, ensure_ascii=False))
 
+    def _run(tool: str, **kwargs: object) -> dict[str, object]:
+        from openads_core.tools import all_tools
+
+        specs = {s.name: s for s in all_tools(product, runtime())}
+        if tool not in specs:
+            raise typer.BadParameter(f"{product.title} has no {tool} tool")
+        out: dict[str, object] = specs[tool].fn(**kwargs)
+        return out
+
+    @app.command()
+    def morning(
+        day: Annotated[str, typer.Option(help="yesterday or YYYY-MM-DD")] = "yesterday",
+        platform: Annotated[str, typer.Option(help="gam, springserve or all")] = "all",
+        send: Annotated[bool, typer.Option(help="Post to the configured Slack / email")] = False,
+    ) -> None:
+        """Print the morning yield summary (optionally send it; for cron)."""
+        out = _run("morning_summary", day=day, platform=platform, send=send)
+        typer.echo(str(out["slack_text"]))
+        if send:
+            typer.echo(json.dumps(out["delivery"], indent=2))
+
+    @app.command()
+    def alerts(
+        day: Annotated[str, typer.Option(help="yesterday or YYYY-MM-DD")] = "yesterday",
+        rules: Annotated[str | None, typer.Option(help="TOML rules file")] = None,
+        platform: Annotated[str, typer.Option(help="gam, springserve or all")] = "all",
+        send: Annotated[bool, typer.Option(help="Post new alerts to Slack / email")] = False,
+    ) -> None:
+        """Check alert rules (optionally send new alerts; for cron). Exit code 1 if any fired."""
+        out = _run("run_alerts", day=day, rules=rules, platform=platform, send=send)
+        typer.echo(str(out["message"]))
+        if send:
+            typer.echo(json.dumps(out["delivery"], indent=2))
+        if out["alerts"]:
+            raise typer.Exit(1)
+
     if product.extend_cli:
         product.extend_cli(app)
     return app

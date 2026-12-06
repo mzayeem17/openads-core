@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from openads_core.cache import ReportCache
@@ -20,6 +21,7 @@ class Runtime:
     guard: WriteGuard
     cache: ReportCache = field(default_factory=ReportCache)
     today_override: date | None = None
+    home: Path | None = None  # OPENADS_HOME: alert state lives here (None = keep in memory)
 
     def select(self, platform: str = "all") -> list[Connector]:
         p = (platform or "all").lower()
@@ -79,4 +81,6 @@ def build_runtime(product: Product, settings: Settings) -> Runtime:
     if demo and len(demo) == len(connectors):
         end = getattr(demo[0], "end_date", None)
         today = end + timedelta(days=1) if end else None
-    return Runtime(connectors=connectors, guard=guard, cache=cache, today_override=today)
+    return Runtime(
+        connectors=connectors, guard=guard, cache=cache, today_override=today, home=settings.home
+    )

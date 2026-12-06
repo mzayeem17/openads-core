@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.prompts import Prompt
 from mcp_types import ToolAnnotations
 
 from openads_core.product import CREDIT, Product
@@ -31,16 +34,59 @@ def build_server(product: Product, rt: Runtime, profile: str = "all") -> MCPServ
         instructions=f"{product.instructions.strip()}\n\n{COMMON_INSTRUCTIONS}\n{CREDIT}\n",
         version=product.version,
     )
-    for spec in select_tools(all_tools(product, rt), profile, product.profiles):
+    specs = select_tools(all_tools(product, rt), profile, product.profiles)
+    for spec in specs:
         server.add_tool(
             spec.fn,
             name=spec.name,
             title=spec.title,
             annotations=ToolAnnotations(
-                read_only_hint=not spec.write,
+                read_only_hint=not (spec.write or spec.sends),
                 destructive_hint=spec.write,
-                idempotent_hint=not spec.write,
-                open_world_hint=False,
+                idempotent_hint=not (spec.write or spec.sends),
+                open_world_hint=spec.sends,
             ),
         )
+    names = {s.name for s in specs}
+    for name, title, needs, body in PROMPTS:
+        if needs <= names:
+            server.add_prompt(
+                Prompt.from_function(_prompt_fn(body), name=name, title=title, description=title)
+            )
     return server
+
+
+# MCP prompts for common jobs (docs/02-design.md); each needs its tools in the profile.
+PROMPTS: tuple[tuple[str, str, set[str], str], ...] = (
+    (
+        "morning_revenue_check",
+        "Morning revenue check",
+        {"morning_summary", "run_alerts"},
+        "Run morning_summary for yesterday and run_alerts. Lead with the verdict, then the "
+        "revenue bridge, the top movers and the partner mix shift. If anything is outside its "
+        "normal range, run diagnose_revenue_drop on it. Do not send anything to Slack or email "
+        "unless I ask.",
+    ),
+    (
+        "weekly_partner_review",
+        "Weekly partner review",
+        {"weekly_partner_review"},
+        "Run weekly_partner_review for the week ending yesterday. Lead with the verdict, then a "
+        "table of partners with revenue, change, share shift, eCPM, timeout and error rates, and "
+        "the flags with one action each.",
+    ),
+    (
+        "monthly_publisher_scorecard",
+        "Monthly publisher scorecard",
+        {"publisher_scorecard"},
+        "Run publisher_scorecard for last month. Lead with the grades, then explain what moved "
+        "each grade and what to do first.",
+    ),
+)
+
+
+def _prompt_fn(body: str) -> Callable[[], str]:
+    def fn() -> str:
+        return body
+
+    return fn

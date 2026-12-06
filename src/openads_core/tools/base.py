@@ -20,6 +20,7 @@ class ToolSpec:
     groups: tuple[str, ...]
     write: bool = False
     title: str | None = None
+    sends: bool = False  # can post to Slack / email when asked (send=true)
 
 
 RANGE_WORDS = (
