@@ -211,6 +211,103 @@ SAMPLES: dict[str, Callable[[DemoWorld], str]] = {
 }
 
 
+# ----------------------------------------------------------------------------- refresh tests
+
+# Ad refresh and lazy-load test exports (page views from analytics joined to ad-server data).
+REFRESH_PLANTED: dict[str, dict[str, Any]] = {
+    "refresh_test.csv": {
+        "verdict": "mixed",
+        "about": "30-second refresh on acme-news article pages: page RPM up ~12 %, viewability "
+        "down ~13 pts; refreshes 2 and 3+ earn little and are mostly not viewable",
+        "cap": 1,
+    },
+    "lazy_load_test.csv": {
+        "verdict": "helps",
+        "about": "lazy-load on acme-news mobile article units: ad requests per page view down "
+        "~21 %, viewability up ~18 pts, eCPM up ~25 %, page RPM up slightly",
+    },
+}
+
+# per refresh level: impressions per page view, eCPM (USD), viewable share, CTR
+_REFRESH_GROUPS: dict[str, list[tuple[str, float, float, float, float]]] = {
+    "control": [("0", 3.0, 2.00, 0.70, 0.0012)],
+    "refresh_30s": [
+        ("0", 3.0, 1.80, 0.68, 0.0012),
+        ("1", 1.0, 0.90, 0.50, 0.0008),
+        ("2", 0.5, 0.55, 0.32, 0.0005),
+        ("3+", 0.4, 0.30, 0.20, 0.0003),
+    ],
+}
+
+
+def refresh_test_csv(world: DemoWorld, days: int = 14) -> str:
+    """A/B test: half the article page views get a 30-second in-view refresh."""
+    start = world.end_date - timedelta(days=days - 1)
+    rows: list[dict[str, Any]] = []
+    for i in range(days):
+        d = start + timedelta(days=i)
+        pv = round(7143 * _noise("pv", d.isoformat(), spread=0.04))
+        for group, levels in _REFRESH_GROUPS.items():
+            gpv = round(pv * _noise("pvg", group, d.isoformat(), spread=0.01))
+            for level, ipv, ecpm, view, ctr in levels:
+                n = _noise("rf", group, level, d.isoformat(), spread=0.03)
+                imps = gpv * ipv * n
+                req = imps / 0.92
+                e = ecpm * _noise("rfe", group, level, d.isoformat(), spread=0.03)
+                rows.append(
+                    {
+                        "date": d.isoformat(),
+                        "test_group": group,
+                        "refresh_count": level,
+                        "page_views": gpv if level == "0" else 0,
+                        "ad_requests": round(req),
+                        "impressions": round(imps),
+                        "revenue_usd": round(imps * e / 1000, 2),
+                        "measurable_impressions": round(imps * 0.95),
+                        "viewable_impressions": round(imps * 0.95 * view),
+                        "clicks": round(imps * ctr),
+                    }
+                )
+    return to_csv(rows)
+
+
+def lazy_load_test_csv(world: DemoWorld, days: int = 14) -> str:
+    """Before / after turning on lazy-load for the mobile article units."""
+    change = world.end_date - timedelta(days=days - 1)
+    rows: list[dict[str, Any]] = []
+    for period, (rpp, fill, ecpm, view) in (
+        ("before", (2.4, 0.85, 1.40, 0.48)),
+        ("after", (1.9, 0.88, 1.75, 0.66)),
+    ):
+        for i in range(days):
+            d = change + timedelta(days=i - days if period == "before" else i)
+            pv = round(200_000 * _noise("llpv", d.isoformat(), spread=0.04))
+            req = pv * rpp * _noise("llr", d.isoformat(), spread=0.02)
+            imps = req * fill
+            e = ecpm * _noise("lle", d.isoformat(), spread=0.03)
+            rows.append(
+                {
+                    "date": d.isoformat(),
+                    "period": period,
+                    "ad_unit": "acme-news/mobile/article_*",
+                    "page_views": pv,
+                    "ad_requests": round(req),
+                    "impressions": round(imps),
+                    "revenue_usd": round(imps * e / 1000, 2),
+                    "measurable_impressions": round(imps * 0.93),
+                    "viewable_impressions": round(imps * 0.93 * view),
+                    "clicks": round(imps * 0.0011),
+                }
+            )
+    return to_csv(rows)
+
+
+REFRESH_SAMPLES: dict[str, Callable[[DemoWorld], str]] = {
+    "refresh_test.csv": refresh_test_csv,
+    "lazy_load_test.csv": lazy_load_test_csv,
+}
+
+
 def sample(world: DemoWorld, name: str) -> str:
     key = name if name.endswith(".csv") else f"{name}.csv"
     try:

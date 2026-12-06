@@ -91,3 +91,26 @@ Demo samples move to core (`connectors/demo/samples.py`) so both products share 
 - `verification_report.csv` (SpringServe, new, 3rd-party style with names only): Adatum Video tracker lost from day −6, so the vendor counts ~55 % from then on.
 
 Tests: importer formats and synonyms, matching (ID, embedded ID, fuzzy, unmatched), compare maths and thresholds, each cause detector on synthetic series plus a negative case, billing terms, escalation note content, every planted sample found end to end through `mcp.Client`.
+
+## P0.7 Yield Reports and Alerts
+
+Lives in core (`openads_core/reports/`), so both products get it as shared tools.
+
+| Sub-point | Built as | Notes |
+| --- | --- | --- |
+| 1. Morning summary: yesterday vs last week, top movers, partner mix shift | `reports/summary.py`, tool `morning_summary` | Yesterday vs the same weekday last week, and vs the 4-week weekday baseline. Revenue bridge (requests, fill, eCPM). Top movers by site, ad unit, demand partner and device, ranked by revenue change. Partner mix shift in share points. Anomalies from the baseline. A Slack-ready text. |
+| 2. Weekly partner review and monthly publisher scorecard | `reports/review.py`, tools `weekly_partner_review`, `publisher_scorecard` | Weekly: per demand partner, last 7 days vs the 7 before: revenue, share, eCPM, fill or win rate, bid, timeout and error rates, flags and one action each. Monthly: per site, month vs the month before: revenue, RPM, eCPM, fill, viewability, top partners, a grade and what moved it. |
+| 3. Alerts to Slack or email when a metric breaks its baseline | `reports/alerts.py`, tool `run_alerts`, CLI `alerts` | Rules (TOML file or built-in defaults): metric, optional split, condition (`baseline` z-score, `change` vs last week, `below` / `above` a value), direction, minimum volume. Evaluated on one day. Dedupe state in `OPENADS_HOME/alerts_state.json`. Delivery: Slack incoming webhook (`OPENADS_SLACK_WEBHOOK_URL`) and SMTP email (`OPENADS_SMTP_*`). Sending is opt-in (`send=true`); the default returns the message for review. |
+| 4. Ad refresh and lazy-load impact view | `reports/refresh.py`, tool `refresh_impact` | The author's method: judge on **page RPM** (revenue ÷ page views × 1,000) with viewability, impressions per page view and eCPM, against a control or a before period. Input: a CSV (control vs test, before vs after, or per refresh count) or, for lazy-load, ad units and a change date from the connector. Verdict: helps / mixed / hurts, the per-refresh breakdown, and the three rollout checks (watch the page, match the Ad Manager declaration, keep a comparison). |
+
+Demo: the morning summary and alerts find the planted `adx_mobile_fill_drop` (yesterday) and the Fabrikam VAST error spike. Two refresh samples: `demo:refresh_test` (control vs a 30-second refresh group, RPM up and viewability down: mixed) and `demo:lazy_load_test` (before vs after lazy-load on mobile article units: fewer requests, higher viewability and eCPM, RPM up: helps).
+
+Live notes: GAM can report a refresh key-value through REST `customDimensionKeyIds` once the key is set as a reportable custom dimension; until a product maps that, refresh data comes in as a CSV. Page views are not in ad-server data; without them the tool uses ad requests per unit as the denominator and says so.
+
+Tests: summary movers and mix shift on the demo, partner review flags, scorecard grades, every alert condition plus dedupe, Slack and email delivery against fakes (no network), refresh verdicts on each sample and on edge cases, MCP prompts and profiles.
+
+As built (2026-12-06):
+- One report per dimension over 28 days feeds both "vs last week" and "vs the usual weekday", so a morning summary is five reports per platform (within SpringServe's 10 per minute).
+- Alerts skip slices under 2 % of usual revenue or 1,000 requests, so a tiny partner's noise does not page anyone. Severity is high when z ≥ 5, the change is ≥ 30 %, or a rate is 1.5× past its line.
+- Sending is a separate, explicit step (`send=true` / `--send`); those two tools are marked as not read-only and open-world in their MCP annotations. The Slack URL must be a Slack webhook host.
+- The publisher scorecard compares revenue per day, so months of different length are fair.
