@@ -69,3 +69,8 @@ Noise: a few unrelated changes sit close to the planted ones (a Proseware creati
 
 - `sample_io.csv` — the Tailspin Toys IO. Planted mismatches vs trafficking: Video line end date (+5 days), CPM (18 vs 16 USD), frequency cap (3 vs 1/day); Display line geo (adds GB) and sizes (adds 300×600).
 - `dsp_report.csv` — buyer-side daily delivery for the direct line items, last 30 days. Planted: Wide World Importers mobile counted 22 % lower (rendered vs served); Tailspin Display shifted by the UTC / New York time-zone offset (daily gaps that cancel over the month). Everything else is within ±2.5 %.
+
+The Discrepancy Reconciler also reads these from `openads_core.connectors.demo.samples` (pass `demo:<name>` as the report):
+
+- `ssp_partner_report.csv` (SpringServe) — an SSP-style export with a preamble, US dates, `$` and thousands separators and Gross / IVT / Net columns. Planted: Bluefin Exchange removes ~12 % SIVT on dt-8002; one row (`BF-PMP-77`) is a deal that does not exist on the ad server.
+- `verification_report.csv` (SpringServe) — a verification-vendor export with names only (upper case, different punctuation), device names and GIVT / SIVT columns. Planted: Adatum Video Direct CTV (dt-8004) drops to ~55 % of the ad server six days before the end.

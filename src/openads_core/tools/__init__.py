@@ -4,10 +4,17 @@ from __future__ import annotations
 
 from openads_core.product import Product
 from openads_core.runtime import Runtime
-from openads_core.tools import admin, adops, revenue, troubleshoot, yield_
+from openads_core.tools import admin, adops, reconcile, revenue, troubleshoot, yield_
 from openads_core.tools.base import ToolSpec
 
-SHARED_MODULES = (admin.build, adops.build, yield_.build, troubleshoot.build, revenue.build)
+SHARED_MODULES = (
+    admin.build,
+    adops.build,
+    yield_.build,
+    troubleshoot.build,
+    revenue.build,
+    reconcile.build,
+)
 
 
 def all_tools(product: Product, rt: Runtime) -> list[ToolSpec]:

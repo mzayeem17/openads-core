@@ -20,6 +20,8 @@ EXPECTED = {
         "targeting_lookup",
         "find_campaign",
         "pause_or_resume",
+        "reconcile_delivery",
+        "reconcile_billing",
     },
     "yield": {
         "list_accounts",
@@ -31,6 +33,8 @@ EXPECTED = {
         "diagnose_revenue_drop",
         "revenue_bridge",
         "detect_anomalies",
+        "reconcile_delivery",
+        "reconcile_billing",
     },
     "troubleshoot": {
         "list_accounts",
@@ -43,6 +47,7 @@ EXPECTED = {
         "diagnose_revenue_drop",
         "revenue_bridge",
         "detect_anomalies",
+        "reconcile_delivery",
     },
 }
 
