@@ -74,3 +74,10 @@ The Discrepancy Reconciler also reads these from `openads_core.connectors.demo.s
 
 - `ssp_partner_report.csv` (SpringServe) — an SSP-style export with a preamble, US dates, `$` and thousands separators and Gross / IVT / Net columns. Planted: Bluefin Exchange removes ~12 % SIVT on dt-8002; one row (`BF-PMP-77`) is a deal that does not exist on the ad server.
 - `verification_report.csv` (SpringServe) — a verification-vendor export with names only (upper case, different punctuation), device names and GIVT / SIVT columns. Planted: Adatum Video Direct CTV (dt-8004) drops to ~55 % of the ad server six days before the end.
+
+The refresh / lazy-load view (`refresh_impact`) reads two more synthetic samples (pass `demo:<name>`):
+
+- `refresh_test.csv` — a 14-day A/B test on article pages: control vs a 30-second in-view refresh, with page views, ad requests, impressions, revenue, measurable / viewable impressions and clicks per refresh count. Planted: page RPM up ~12 %, viewability down ~13 pts (a **mixed** result); refreshes 2 and 3+ are ~18 % of impressions but ~6 % of revenue, mostly not viewable, so the suggested cap is 1.
+- `lazy_load_test.csv` — 14 days before and after lazy-load on the mobile article units. Planted: ad requests per page view −21 %, viewability +18 pts, eCPM +25 %, page RPM +2.5 % (**helps**).
+
+The morning summary and the default alert rules find, on the last day: the AdX mobile fill drop (GAM), Fabrikam CTV's revenue drop and VAST error rate (SpringServe), and Fourth Coffee DSP's timeouts. The weekly partner review also flags Osprey Ads' timeouts.
