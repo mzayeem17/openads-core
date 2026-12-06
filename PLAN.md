@@ -69,3 +69,25 @@ As built (2026-12-06):
 - The drill picks the split whose top slice is most *concentrated* (share of the gap minus share of expected revenue), so a slice that is down only in line with its size is not chosen.
 - The tool diagnoses every connected platform. Drops that started on the day asked about come first; older drops are reported with their real start. The start is found by walking back days, then checking the evening before.
 - Tools: `diagnose_revenue_drop`, `revenue_bridge`, `detect_anomalies` (yield + troubleshoot profiles).
+
+## P0.2 Discrepancy Reconciler
+
+Lives in core, so OpenAds GAM and OpenAds SpringServe both get it as a shared tool.
+
+| Sub-point | Built as | Notes |
+| --- | --- | --- |
+| 1. Import GAM / SpringServe reports plus DSP, SSP or 3rd-party (CM360, IAS, DV) CSVs | `reconcile/importer.py` | CSV or TSV, delimiter sniffed. Columns are matched by common names (date, ID, name, device, country, impressions, clicks, spend or revenue, viewable, IVT). Dates in ISO, US or EU format; numbers with `$`, commas or `%`; device names normalised. The ad-server side comes from the connector, or from a second CSV for offline use. |
+| 2. Map line items, deals, tags by ID or fuzzy name | `reconcile/match.py` | Exact ID first, then an ID embedded in a longer string, then normalised-name similarity (≥ 0.8). Each match states its method and confidence; unmatched rows on both sides are listed. |
+| 3. Discrepancy % per campaign, day, device, geo vs a threshold | `reconcile/compare.py` | Gap = (ad server − partner) / ad server, so the ad server is the denominator (as in the author's article). Rows below a minimum volume are marked "low volume", not flagged. |
+| 4. Likely-cause hints | `reconcile/causes.py` | Time zone (daily gaps that cancel, fitted hour offset), counting method (gap concentrated in one device, steady by day), IVT filtering (partner IVT column, or a steady small gap everywhere), viewability counting (partner ≈ our viewable impressions), sudden change on one day (with change history for the entity), low volume, pricing (spend gap ≠ impression gap), missing days. Each hint has evidence, confidence and how to check it. |
+| 5. Monthly billing view and clawback risk | `reconcile/billing.py` | Per partner and month: ad-server vs partner counts and revenue, the billable amount under the terms (`ad_server`, `partner`, or `ad_server_within_tolerance`), and clawback risk = invoiced − payable. |
+| 6. Escalation note | `reconcile/escalation.py` | Markdown for email or a ticket: aligned daily counts, the isolated gap (where and since when), reproducible steps, checks already done, and what is still unknown. |
+
+Tools: `reconcile_delivery` (adops, troubleshoot, yield) and `reconcile_billing` (adops, yield). The report argument takes CSV text, a file path, or `demo:<sample>`.
+
+Demo samples move to core (`connectors/demo/samples.py`) so both products share them:
+- `dsp_report.csv` (GAM, unchanged): li-5301 mobile counted 22 % lower (rendered vs served); li-5002 dates shifted by the UTC / New York offset.
+- `ssp_partner_report.csv` (SpringServe, new): Bluefin Exchange removes ~12 % SIVT on dt-8002 (IVT column present); one row for a deal that does not exist.
+- `verification_report.csv` (SpringServe, new, 3rd-party style with names only): Adatum Video tracker lost from day −6, so the vendor counts ~55 % from then on.
+
+Tests: importer formats and synonyms, matching (ID, embedded ID, fuzzy, unmatched), compare maths and thresholds, each cause detector on synthetic series plus a negative case, billing terms, escalation note content, every planted sample found end to end through `mcp.Client`.

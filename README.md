@@ -16,7 +16,8 @@
 | Write guard | `openads_core.guard` | Writes off by default; dry-run diff; single-use confirm token tied to the exact change; audit log |
 | Cache + rate limits | `openads_core.cache` | SQLite report cache; sliding-window rate limiter |
 | Revenue analysis | `openads_core.analysis` | Weekday baseline and anomalies, revenue bridge (requests × fill × eCPM), drill-down to where and when a change started, change-history scoring, outside-cause checklist, VAST error codes |
-| Shared tools | `openads_core.tools` | `list_accounts`, `inventory_tree`, `targeting_lookup`, `find_campaign`, `pause_or_resume`, `run_report`, `revenue_summary`, `change_history`, `diagnose_revenue_drop`, `revenue_bridge`, `detect_anomalies` |
+| Discrepancy reconciliation | `openads_core.reconcile` | Reads DSP / SSP / CM360 / IAS / DV CSVs (column synonyms, preambles, totals, US or EU dates), matches rows to line items / deals / tags by ID or fuzzy name, gap per item × day × device × country, likely-cause hints, monthly billing and clawback view, escalation note |
+| Shared tools | `openads_core.tools` | `list_accounts`, `inventory_tree`, `targeting_lookup`, `find_campaign`, `pause_or_resume`, `run_report`, `revenue_summary`, `change_history`, `diagnose_revenue_drop`, `revenue_bridge`, `detect_anomalies`, `reconcile_delivery`, `reconcile_billing` |
 | Product kit | `openads_core.product`, `server`, `cli` | A product declares its name, connectors and tools; core builds the MCP server, persona profiles and command line |
 
 ## Build a product on it
