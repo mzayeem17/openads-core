@@ -1,10 +1,36 @@
 # OpenAds core
 
-**The shared library behind [OpenAds GAM] and [OpenAds SpringServe]: one data model, one write guard, one demo world, and the revenue analysis both products use.**
+[![CI](https://github.com/mzayeem17/openads-core/actions/workflows/ci.yml/badge.svg)](https://github.com/mzayeem17/openads-core/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 
-*OpenAds by Zayeem.*
+**The engine behind the OpenAds ad ops tools: one data model, a guard that keeps writes safe, a synthetic demo publisher, and the revenue, discrepancy, floor and reporting analysis the products share.**
 
-> Status: v0.1.0. This repo has no server of its own. Install **OpenAds GAM** or **OpenAds SpringServe** to use it from Claude.
+![OpenAds core](docs/social-preview.png)
+
+Part of **OpenAds by Zayeem**, open-source tools for ad ops, yield and ad troubleshooting: [OpenAds GAM](https://github.com/mzayeem17/openads-gam) · [OpenAds SpringServe](https://github.com/mzayeem17/openads-springserve) · [OpenAds Buy Side](https://github.com/mzayeem17/openads-buyside) · [vast-inspector](https://github.com/mzayeem17/vast-inspector) · [adstxt-manager](https://github.com/mzayeem17/adstxt-manager) · [schain-validator](https://github.com/mzayeem17/schain-validator) · [ad-debugger-extension](https://github.com/mzayeem17/ad-debugger-extension) · [inapp-ad-debugger](https://github.com/mzayeem17/inapp-ad-debugger) · [creative-safety-scanner](https://github.com/mzayeem17/creative-safety-scanner)
+
+> v0.1.2 · A library with no server of its own. To use OpenAds from Claude, install [OpenAds GAM](https://github.com/mzayeem17/openads-gam), [OpenAds SpringServe](https://github.com/mzayeem17/openads-springserve) or [OpenAds Buy Side](https://github.com/mzayeem17/openads-buyside).
+
+## Why this exists
+
+Every ad platform reports in its own shape: different metric names, money formats, time zones and rate limits. An analysis written for one platform has to be written again for the next, and every tool that can change an ad server needs its own safety checks.
+
+OpenAds core solves that once. A platform is described by a small connector; the analysis, the safety rules and the MCP server come with it. That is why the OpenAds products answer the same questions in the same way.
+
+## Who it is for
+
+- **Developers building ad ops tools or MCP servers** for an ad server, SSP or DSP who do not want to rewrite the analysis and safety layer.
+- **Contributors to OpenAds** adding a platform or a tool.
+- **Ad ops teams** do not need this repo directly: install one of the products above.
+
+## What you get
+
+- **One data model.** Money is always an amount with a currency, rates are fractions, dates carry a time zone.
+- **Safe writes.** Changes are off by default, previewed as a diff, and applied only with a single-use confirm token. Every applied change is logged.
+- **Analysis that explains.** Revenue bridges, weekday baselines and anomalies, drill-down to where a change started, discrepancy matching, floor simulation, scorecards and alerts.
+- **A demo world.** 90 days of synthetic display, video and CTV data with planted problems, so every tool can be tried with no account.
+- **A product kit.** Declare a name, connectors and tools; core builds the MCP server, persona profiles and command line.
 
 ## What is in here
 
@@ -63,6 +89,10 @@ uv run mypy src
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Never commit real client data or credentials.
+
+## Feedback
+
+If you are building on core and something is missing, please [open an issue](https://github.com/mzayeem17/openads-core/issues). A star helps other ad ops teams find the project.
 
 ## License
 
