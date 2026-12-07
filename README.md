@@ -4,7 +4,7 @@
 
 *OpenAds by Zayeem.*
 
-> Status: early development (v0.1 in progress). This repo has no server of its own. Install **OpenAds GAM** or **OpenAds SpringServe** to use it from Claude.
+> Status: v0.1.0. This repo has no server of its own. Install **OpenAds GAM** or **OpenAds SpringServe** to use it from Claude.
 
 ## What is in here
 
@@ -68,5 +68,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Never commit real client data or credent
 
 MIT — see [LICENSE](LICENSE). OpenAds by Zayeem · © 2026 Mohttashim Zayeem Chekan.
 
-[OpenAds GAM]: ../openads-gam
-[OpenAds SpringServe]: ../openads-springserve
+[OpenAds GAM]: https://github.com/mzayeem17/openads-gam
+[OpenAds SpringServe]: https://github.com/mzayeem17/openads-springserve
