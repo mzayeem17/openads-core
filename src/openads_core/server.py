@@ -60,6 +60,9 @@ def build_server(product: Product, rt: Runtime, profile: str = "all") -> MCPServ
         version=product.version,
     )
     specs = select_tools(all_tools(product, rt), profile, product.profiles)
+    if not rt.guard.enabled:
+        # Read-only by default: without OPENADS_ENABLE_WRITES=1 the model has no write tools.
+        specs = [s for s in specs if not s.write]
     for spec in specs:
         server.add_tool(
             explained(spec.fn),

@@ -135,6 +135,8 @@ async def test_guarded_write_over_mcp(rt: Runtime, rt_readonly: Runtime) -> None
         )
         assert not ok.is_error and ok.structured_content["verdict"].startswith("Applied")
     async with Client(build_server(PRODUCT, rt_readonly, "adops")) as client:
+        names = {t.name for t in (await client.list_tools()).tools}
+        assert "pause_or_resume" not in names and "find_campaign" in names
         blocked = await _call(
             client,
             "pause_or_resume",
@@ -146,7 +148,6 @@ async def test_guarded_write_over_mcp(rt: Runtime, rt_readonly: Runtime) -> None
             },
         )
         assert blocked.is_error
-        assert "writes are disabled" in blocked.content[0].text
 
 
 async def test_bad_argument_reaches_the_model(rt: Runtime) -> None:

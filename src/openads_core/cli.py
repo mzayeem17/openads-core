@@ -1,6 +1,7 @@
 """Command line for an OpenAds product: ``serve``, ``tools``, ``call``."""
 
 import json
+import os
 from typing import Annotated
 
 import typer
@@ -49,7 +50,14 @@ def make_cli(product: Product) -> typer.Typer:
         if transport == "stdio":
             server.run("stdio")
         elif transport == "http":
-            server.run("streamable-http", host=host, port=port)
+            from openads_core.files import REMOTE_ENV
+            from openads_core.http import serve_http
+
+            os.environ[REMOTE_ENV] = "1"  # callers are remote: no reading files off this machine
+            try:
+                serve_http(server, host, port)
+            except ValueError as exc:
+                raise typer.BadParameter(str(exc)) from exc
         else:
             raise typer.BadParameter("transport must be stdio or http")
 

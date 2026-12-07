@@ -12,6 +12,7 @@ Rules (docs/02-design.md, CLAUDE.md hard rule 3):
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import hmac
 import json
@@ -40,7 +41,11 @@ def load_secret(home: Path) -> bytes:
     path = home / "guard.key"
     if path.exists():
         return path.read_bytes()
-    home.mkdir(parents=True, exist_ok=True)
+    home.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with contextlib.suppress(OSError):
+        home.chmod(
+            0o700
+        )  # the key, the cache of reports and the audit log are nobody else's business
     key = secrets.token_bytes(32)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "wb") as f:
