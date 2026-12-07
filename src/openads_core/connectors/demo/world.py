@@ -402,6 +402,13 @@ class Demand:
         return {"direct": "Direct", "house": "House"}.get(self.kind, "Programmatic")
 
 
+SS_MACROS = (
+    "w={{WIDTH}}&h={{HEIGHT}}&cb={{CACHEBUSTER}}&app_bundle={{APP_BUNDLE}}"
+    "&ifa={{DEVICE_ID}}&ip={{IP}}&ua={{USER_AGENT}}"
+)
+# SpringServe supply tag floors. Planted: st-701's floor is above dt-8005's rate (9.00).
+SS_FLOORS = {"st-501": 4.0, "st-601": 8.0, "st-602": 8.0, "st-701": 10.0}
+
 DISPLAY_GAM = ("au-1001", "au-1002", "au-1003", "au-1004", "au-2001", "au-2002")
 VIDEO_GAM = ("au-3001", "au-3002")
 
@@ -771,7 +778,12 @@ DEMANDS: list[Demand] = [
         bid_rate=0.52,
         error_rate=0.04,
         timeout_rate=0.03,
-        attrs={"tier": 2, "priority": 1, "timeout_ms": 1200},
+        attrs={
+            "tier": 2,
+            "priority": 1,
+            "timeout_ms": 1200,
+            "vast_endpoint_url": "https://rtb.bluefin-exchange.example/vast?" + SS_MACROS,
+        },
     ),
     Demand(
         "dt-8003",
@@ -785,7 +797,13 @@ DEMANDS: list[Demand] = [
         bid_rate=0.45,
         error_rate=0.05,
         timeout_rate=0.03,
-        attrs={"tier": 2, "priority": 2, "timeout_ms": 1200},
+        attrs={
+            "tier": 2,
+            "priority": 2,
+            "timeout_ms": 1200,
+            # Planted: the endpoint is plain http.
+            "vast_endpoint_url": "http://ads.coho-ssp.example/vast?" + SS_MACROS,
+        },
     ),
     Demand(
         "dt-8004",
@@ -803,7 +821,13 @@ DEMANDS: list[Demand] = [
         start=-20,
         end=10,
         pacing=0.6,
-        attrs={"tier": 3, "priority": 1, "timeout_ms": 1000, "campaign_id": "cmp-301"},
+        attrs={
+            "tier": 3,
+            "priority": 1,
+            "timeout_ms": 1000,
+            "campaign_id": "cmp-301",
+            "vast_endpoint_url": "https://serve.adatum-video.example/vast?" + SS_MACROS,
+        },
     ),
     Demand(
         "dt-8005",
@@ -817,7 +841,13 @@ DEMANDS: list[Demand] = [
         bid_rate=0.3,
         error_rate=0.07,
         timeout_rate=0.12,
-        attrs={"tier": 3, "priority": 2, "timeout_ms": 2500},
+        attrs={
+            "tier": 3,
+            "priority": 2,
+            "timeout_ms": 2500,
+            # Planted: no cache-buster and no app or device macros.
+            "vast_endpoint_url": "https://bid.fourthcoffee-dsp.example/vast?w={{WIDTH}}&h={{HEIGHT}}",
+        },
     ),
     Demand(
         "dt-8006",
@@ -966,6 +996,11 @@ PLANTED: dict[str, dict[str, Any]] = {
     "upr_floor_above_clearing": {"pricing_rule": "pr-404", "site": "fabrikam-living"},
     "upr_overlap": {"ad_unit": "au-2002", "pricing_rules": ["pr-403", "pr-404"]},
     "weak_open_bidding_partner": {"demand": "yg-9202", "timeout_rate": 0.09},
+    "ss_rate_under_floor": {"supply_tag": "st-701", "demand_tag": "dt-8005", "floor": 10.0},
+    "ss_tag_qa": {
+        "dt-8003": "VAST endpoint is not HTTPS",
+        "dt-8005": "VAST endpoint has no cache-buster macro",
+    },
     "creative_qa": {
         "cr-7301": "click URL is not HTTPS",
         "cr-7502": "impression tracker has a fixed cache-buster",
@@ -1285,7 +1320,7 @@ class DemoWorld:
                 attrs["demand_tag_priorities"] = sorted(
                     prios, key=lambda x: (x["tier"], x["priority"])
                 )
-                attrs["floor"] = {"amount": 8.0 if u.fmt == "ctv" else 4.0, "currency": "USD"}
+                attrs["floor"] = {"amount": SS_FLOORS[u.id], "currency": "USD"}
             self.entities[u.platform].append(
                 Entity(
                     id=u.id,
