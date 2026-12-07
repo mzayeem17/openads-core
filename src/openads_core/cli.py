@@ -1,5 +1,6 @@
 """Command line for an OpenAds product: ``serve``, ``tools``, ``call``."""
 
+import inspect
 import json
 import os
 from typing import Annotated
@@ -7,6 +8,7 @@ from typing import Annotated
 import typer
 
 from openads_core.config import Settings
+from openads_core.connectors.base import ConnectorError
 from openads_core.product import CREDIT, Product
 from openads_core.profiles import PROFILES, select_tools
 from openads_core.runtime import Runtime, build_runtime
@@ -82,7 +84,26 @@ def make_cli(product: Product) -> typer.Typer:
         specs = {s.name: s for s in all_tools(product, runtime())}
         if tool not in specs:
             raise typer.BadParameter(f"unknown tool {tool!r}")
-        result = specs[tool].fn(**json.loads(args))
+        try:
+            kwargs = json.loads(args)
+        except json.JSONDecodeError as exc:
+            raise typer.BadParameter(f"args is not valid JSON: {exc}") from exc
+        if not isinstance(kwargs, dict):
+            raise typer.BadParameter('args must be a JSON object, e.g. \'{"platform": "gam"}\'')
+        fn = specs[tool].fn
+        accepted = list(inspect.signature(fn).parameters)
+        unknown = sorted(set(kwargs) - set(accepted))
+        if unknown:
+            raise typer.BadParameter(
+                f"{tool} has no argument {', '.join(unknown)}. "
+                f"It takes: {', '.join(accepted) or 'nothing'}"
+            )
+        try:
+            result = fn(**kwargs)
+        except (ValueError, TypeError, LookupError, OSError, ConnectorError) as exc:
+            # The same reasons a model would get over MCP, as one line and not a stack trace.
+            typer.echo(f"{tool} failed: {exc}", err=True)
+            raise typer.Exit(1) from exc
         typer.echo(json.dumps(result, indent=2, default=str, ensure_ascii=False))
 
     def _run(tool: str, **kwargs: object) -> dict[str, object]:

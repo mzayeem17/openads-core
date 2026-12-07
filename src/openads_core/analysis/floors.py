@@ -22,6 +22,10 @@ from dataclasses import dataclass, field
 DEFAULT_SIGMA = 0.45
 #: Share of buyers assumed to move their bid when a floor moves, when the user does not say.
 DEFAULT_REBID = 0.5
+# How far a buyer follows a floor up. Up to REBID_REACH times what they paid, the full rebid_share
+# comes back; beyond that it fades in a straight line to nobody at REBID_LIMIT times the old price.
+REBID_REACH = 2.0
+REBID_LIMIT = 4.0
 #: Width of the fine bands the estimate is built from, as a share of the top price.
 FINE_STEPS = 400
 
@@ -332,6 +336,7 @@ def simulate(
         other_revenue=other_revenue,
     )
     kept_i, kept_r = imps, rev
+    out_of_reach = 0.0
     if new_floor > current_floor:
         for b in bands:
             share = _overlap(b, 0.0, new_floor)
@@ -341,9 +346,17 @@ def simulate(
             # Within a band the cheaper part is lost first; price it from the band's low edge.
             lost_price = (b.low + min(b.high, new_floor)) / 2 if share < 1 else b.ecpm
             sim.lost_revenue += min(b.revenue, b.impressions * share * lost_price / 1000)
+            reach = rebid_reach(lost_price, new_floor)
+            sim.rebid_impressions += b.impressions * share * rebid_share * reach
+            out_of_reach += b.impressions * share * (1 - reach)
         kept_i -= sim.lost_impressions
         kept_r -= sim.lost_revenue
-        sim.rebid_impressions = sim.lost_impressions * rebid_share
+        if rebid_share and sim.lost_impressions and out_of_reach / sim.lost_impressions > 0.05:
+            sim.notes.append(
+                f"{out_of_reach / sim.lost_impressions:.0%} of the impressions under the new floor "
+                f"were priced so far below it that few or none are assumed to rebid (buyers follow "
+                f"a floor up to {REBID_REACH:g}x their old price, fading to none at {REBID_LIMIT:g}x)."
+            )
         sim.fallback_impressions = (sim.lost_impressions - sim.rebid_impressions) * fallback_fill
         kept_i += sim.rebid_impressions + sim.fallback_impressions
         kept_r += (
@@ -387,6 +400,18 @@ def simulate(
     sim.new_impressions = kept_i + other_impressions
     sim.new_revenue = kept_r + other_revenue
     return sim
+
+
+def rebid_reach(price: float, new_floor: float) -> float:
+    """Share (0 to 1) of the rebid_share that still applies when a buyer who paid ``price`` would
+    have to pay ``new_floor``: all of it up to REBID_REACH times the price, none past REBID_LIMIT.
+    """
+    if price <= 0:
+        return 0.0
+    ratio = new_floor / price
+    if ratio <= REBID_REACH:
+        return 1.0
+    return max(0.0, (REBID_LIMIT - ratio) / (REBID_LIMIT - REBID_REACH))
 
 
 def _overlap(b: Band, lo: float, hi: float) -> float:

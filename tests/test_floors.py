@@ -68,8 +68,12 @@ def test_raising_a_floor_loses_the_cheap_impressions() -> None:
     everyone = F.simulate(bands, new_floor=6.0, rebid_share=1.0, **kw)
     assert none.change < half.change < everyone.change and none.change < 0 < everyone.change
     assert none.new_ecpm and none.new_ecpm > 6.0 and none.new_fill and none.new_fill < 0.5
-    assert everyone.new_impressions == pytest.approx(100_000), "all of them clear the new floor"
-    assert half.rebid_impressions == pytest.approx(half.lost_impressions / 2)
+    assert 90_000 < everyone.new_impressions < 100_000, "all but the far-off ones rebid"
+    near = F.simulate(bands, new_floor=3.0, rebid_share=1.0, **kw)
+    assert near.new_impressions == pytest.approx(100_000), "within reach, all clear the floor"
+
+    near_half = F.simulate(bands, new_floor=3.0, rebid_share=0.5, **kw)
+    assert near_half.rebid_impressions == pytest.approx(near_half.lost_impressions / 2)
     be = none.break_even_fill
     assert be is not None and none.new_fill < be, "below break-even means it loses money"
     fallback = F.simulate(
@@ -79,6 +83,19 @@ def test_raising_a_floor_loses_the_cheap_impressions() -> None:
     assert fallback.new_revenue == pytest.approx(
         none.new_revenue + fallback.fallback_impressions / 1000
     )
+
+
+def test_buyers_do_not_follow_a_floor_far_above_their_price() -> None:
+    assert F.rebid_reach(2.0, 3.0) == 1.0
+    assert F.rebid_reach(2.0, 4.0) == 1.0
+    assert F.rebid_reach(2.0, 6.0) == pytest.approx(0.5)
+    assert F.rebid_reach(2.0, 8.0) == 0.0
+    assert F.rebid_reach(0.0, 1.0) == 0.0
+    bands = F.estimate_bands([F.Source("a", 100_000, 500.0)], current_floor=0.0)
+    absurd = F.simulate(bands, current_floor=0.0, new_floor=1e9, requests=200_000.0)
+    assert absurd.new_revenue == pytest.approx(0.0, abs=1.0), "nobody pays a floor out of reach"
+    assert absurd.change == pytest.approx(-500.0, abs=1.0)
+    assert any("so far below" in n for n in absurd.notes)
 
 
 def test_same_floor_changes_nothing_and_bad_input_is_refused() -> None:

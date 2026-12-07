@@ -421,6 +421,7 @@ def build(rt: Runtime) -> list[ToolSpec]:
         current_floor: read from the pricing rule or supply tag when omitted (0 if none is found).
         rebid_share: fraction of buyers that move their bid when the floor moves: priced under a
         higher floor, they come back at the new floor (default 0.5; 0 = nobody adapts, 1 = all do).
+        Buyers only follow a floor up to twice what they paid, fading to none at four times.
         The result also gives the range between 0 and 1.
         fallback_fill / fallback_ecpm: share of the remaining lost impressions that other demand
         picks up, and at what eCPM (e.g. a house or passback line).
