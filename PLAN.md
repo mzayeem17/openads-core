@@ -114,3 +114,23 @@ As built (2026-12-06):
 - Alerts skip slices under 2 % of usual revenue or 1,000 requests, so a tiny partner's noise does not page anyone. Severity is high when z ≥ 5, the change is ≥ 30 %, or a rate is 1.5× past its line.
 - Sending is a separate, explicit step (`send=true` / `--send`); those two tools are marked as not read-only and open-world in their MCP annotations. The Slack URL must be a Slack webhook host.
 - The publisher scorecard compares revenue per day, so months of different length are fair.
+
+## P0.6 Floor and Pricing Lab
+
+Lives in core (`analysis/floors.py`, `tools/floors.py`), so both products get it as shared `yield` tools. The pricing-rule audit is per product (`gam_pricing_rules_review` in OpenAds GAM, `ss_floor_audit` in OpenAds SpringServe).
+
+| Sub-point | Built as | Notes |
+| --- | --- | --- |
+| 1. Bid landscape by price band from GAM and SpringServe reports | `floor_landscape` | Impressions and revenue per price band, and the share a floor at each band edge would cut. From a bid-range export (CSV) when given; otherwise estimated from each demand source's average eCPM, and marked as an estimate. |
+| 2. Break-even fill calculator for any floor change | `floor_breakeven` | break-even fill = current fill × current eCPM ÷ new eCPM (75% at 2.00 → 2.40 gives 62.5%). Pure arithmetic. |
+| 3. Simulates a new floor's effect on revenue before you change it | `floor_simulate` | Replays the period with the new floor: revenue, fill, eCPM, break-even fill, and the range between no buyer and every buyer moving their bid. Raising and lowering. Reads the floor from the pricing rule or supply tag. |
+| 4. Before/after test tracker so a floor change is judged on revenue, not eCPM | `floor_test_review` | Finds the floor change in the change history (or takes a date), compares the same weekdays before and after on revenue per 1,000 requests, takes the rest of the account's move out as a control, and says keep / roll back / too early / no clear effect. |
+| 5. Unified pricing rule and SpringServe floor audit | per product | See above. |
+
+As built (2026-12-07):
+- The estimate gives each demand source a lognormal "natural" price curve; impressions that would price under the floor are taken to clear at the floor. `rebid_share` (default 0.5) is the share of buyers that follow the floor. Replaying the two weeks before the planted floor raise (pr-401, 6.00 → 9.00) with the defaults gives about −18% revenue and 31% fill; the planted change cost −21% per request and left fill at 31%.
+- When the floor changed inside the default window, the window starts the day after.
+- Demand sources that clear at or under the floor on average are treated as not bound by it, and the result says so.
+- Direct and house demand is left out of the price curve (a floor does not price it) but stays in fill and revenue.
+
+Tests: the maths on hand-made sources and a bid report, every tool on the demo world, scope and input errors, profiles.

@@ -4,7 +4,16 @@ from __future__ import annotations
 
 from openads_core.product import Product
 from openads_core.runtime import Runtime
-from openads_core.tools import admin, adops, reconcile, reports, revenue, troubleshoot, yield_
+from openads_core.tools import (
+    admin,
+    adops,
+    floors,
+    reconcile,
+    reports,
+    revenue,
+    troubleshoot,
+    yield_,
+)
 from openads_core.tools.base import ToolSpec
 
 SHARED_MODULES = (
@@ -15,6 +24,7 @@ SHARED_MODULES = (
     revenue.build,
     reconcile.build,
     reports.build,
+    floors.build,
 )
 
 

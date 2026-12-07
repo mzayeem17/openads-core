@@ -34,6 +34,12 @@ select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 # Entity names use en/em dashes on purpose (that is how ad-ops names look).
 ignore = ["RUF001", "RUF002", "RUF003"]
 
+[tool.ruff.lint.per-file-ignores]
+# Long verdict sentences read better on one line.
+"src/openads_core/analysis/floors.py" = ["E501"]
+"src/openads_core/tools/floors.py" = ["E501"]
+"tests/test_floors.py" = ["E501"]
+
 [tool.mypy]
 python_version = "3.11"
 strict = true
