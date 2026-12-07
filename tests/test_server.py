@@ -41,6 +41,10 @@ EXPECTED = {
         "publisher_scorecard",
         "run_alerts",
         "refresh_impact",
+        "floor_breakeven",
+        "floor_landscape",
+        "floor_simulate",
+        "floor_test_review",
     },
     "troubleshoot": {
         "list_accounts",

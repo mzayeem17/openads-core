@@ -36,3 +36,14 @@ Platform notes live with each product: `openads-gam/research-notes.md` and `open
 | Slack | Incoming webhook: POST JSON `{"text": ...}` (blocks optional) to the secret webhook URL; keep the URL out of version control. | https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks |
 | Email | Python `smtplib` with STARTTLS (port 587) or SSL (465); credentials from the environment only. | https://docs.python.org/3/library/smtplib.html |
 | MCP prompts | `MCPServer.prompt()` registers prompts (*Morning revenue check*, *Weekly partner review*) as the design doc asks. | SDK source `mcp/server/mcpserver/server.py` |
+
+## Floor and Pricing Lab (P0.6)
+
+| Item | Finding | Source |
+| --- | --- | --- |
+| Method | Judge a floor on revenue per request, not impression eCPM. Break-even fill = current fill × current eCPM ÷ new eCPM, with impression eCPM (75% × 2.00 ÷ 2.40 = 62.5%). The arithmetic does not predict how buyers respond; test one change with a baseline, a comparison group, a review window and a rollback condition. | Author's article "Before changing a price floor" (https://mzayeem17.github.io/zayeem/writing/before-changing-a-price-floor/) |
+| GAM pricing rules | Unified pricing rules set a floor or target CPM for Ad Exchange, Open Bidding and remnant line items on the targeted inventory; where rules overlap the higher floor applies. Floor and target CPM behave differently. | https://support.google.com/admanager/answer/9298008 |
+| SpringServe floors | A supply tag carries a `rate` (the floor demand must clear); demand tags carry their own `rate`. | Supply Tag API and Demand Tag API pages (see the SpringServe notes above) |
+| Bid landscape | A bid-range breakdown was not found in the Ad Manager REST report reference or the SpringServe reporting API on 2026-12-07, so the tool reads it from a CSV export and otherwise estimates it. Not confirmed against a live account. | — |
+
+Derived rules (this tool's own, marked as assumptions in the output): lognormal price spread 0.45; 50% of buyers follow a floor; a test needs 3 full days; an effect under 3% is "no clear effect".
