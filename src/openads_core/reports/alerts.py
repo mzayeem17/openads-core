@@ -21,6 +21,7 @@ import httpx
 
 from openads_core.analysis.baseline import weekday_baseline
 from openads_core.connectors.base import Connector
+from openads_core.files import read_input
 from openads_core.model import Dimension, MetricRow
 from openads_core.reports.data import Series, daily, rnd
 from openads_core.tools.base import fmt_pct
@@ -108,9 +109,7 @@ def load_rules(source: str | None) -> list[Rule]:
         if not env:
             return list(DEFAULT_RULES)
         source = env
-    text = source
-    if "\n" not in source and Path(source).expanduser().is_file():
-        text = Path(source).expanduser().read_text(encoding="utf-8")
+    text = read_input(source, (".toml",), max_bytes=1_000_000)
     try:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as exc:

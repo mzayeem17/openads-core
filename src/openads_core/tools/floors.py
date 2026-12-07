@@ -5,12 +5,12 @@ from __future__ import annotations
 
 import re
 from datetime import date, datetime, time, timedelta
-from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from openads_core.analysis import floors as F
 from openads_core.connectors.base import Connector, ConnectorError
+from openads_core.files import read_input
 from openads_core.model import Dimension, Entity, EntityType, MetricRow, ReportQuery, sum_rows
 from openads_core.runtime import Runtime
 from openads_core.tools.base import RANGE_WORDS, ToolSpec, fmt_pct, money, resolve_range
@@ -166,12 +166,10 @@ class Scope:
 
 def _read(report: str) -> str:
     text = report.strip()
-    if "\n" not in text and len(text) < 500:
-        p = Path(text).expanduser()
-        if p.is_file():
-            return p.read_text(encoding="utf-8-sig")
+    out = read_input(text)
+    if out is text and "\n" not in text and len(text) < 500:
         raise ValueError(f"bid_report is neither CSV text nor a readable file: {text[:80]!r}")
-    return text
+    return out
 
 
 def _side(w: F.Window, cur: str) -> dict[str, Any]:

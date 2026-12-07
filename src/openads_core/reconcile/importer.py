@@ -12,7 +12,8 @@ import io
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from pathlib import Path
+
+from openads_core.files import read_input
 
 # canonical field -> header names, best first. Headers are compared after `_norm`.
 SYNONYMS: dict[str, tuple[str, ...]] = {
@@ -249,19 +250,20 @@ class ReportImportError(ValueError):
 
 
 def load_text(source: str) -> str:
-    """CSV text, or a path to a file. Raises if a path-looking string does not exist."""
+    """CSV text, or a path to a file. Raises if the path does not exist or may not be read."""
     s = source.strip()
+    try:
+        text = read_input(source)
+    except ValueError as exc:
+        raise ReportImportError(str(exc)) from exc
     if (
-        "\n" not in s
+        text is source
+        and "\n" not in s
         and len(s) < 1024
-        and (s.lower().endswith((".csv", ".tsv", ".txt")) or "/" in s)
+        and s.lower().endswith((".csv", ".tsv", ".txt"))
     ):
-        p = Path(s).expanduser()
-        if p.is_file():
-            return p.read_text(encoding="utf-8-sig", errors="replace")
-        if s.lower().endswith((".csv", ".tsv", ".txt")):
-            raise ReportImportError(f"file not found: {s}")
-    return source
+        raise ReportImportError(f"file not found: {s}")
+    return text
 
 
 def _norm(h: str) -> str:
