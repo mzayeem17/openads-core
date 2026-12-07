@@ -1,6 +1,6 @@
 [project]
 name = "openads-core"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "OpenAds core: the shared library behind OpenAds GAM and OpenAds SpringServe (data model, write guard, demo engine, revenue analysis, MCP server kit)."
 readme = "README.md"
 license = "MIT"

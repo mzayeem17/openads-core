@@ -2,7 +2,7 @@
 
 ## 2026-12-06: split into three repos
 
-At the author's request, OpenAds is now three private repos, so each product's name says which platform it is for:
+At the author's request, OpenAds is three repos, so each product's name says which platform it is for:
 
 | Repo | Package | What |
 | --- | --- | --- |
