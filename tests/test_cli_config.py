@@ -66,5 +66,14 @@ def test_cli_commands(env: Path) -> None:
     res = runner.invoke(app, ["call", "list_accounts"])
     assert res.exit_code == 0 and json.loads(res.output)["accounts"]
     assert runner.invoke(app, ["call", "nope"]).exit_code != 0
+    bad_json = runner.invoke(app, ["call", "list_accounts", "not json"])
+    assert bad_json.exit_code == 2 and "not valid JSON" in bad_json.output
+    assert "JSON object" in runner.invoke(app, ["call", "list_accounts", "[1]"]).output
+    wrong = runner.invoke(app, ["call", "revenue_summary", '{"start": "2026-01-01"}'])
+    assert wrong.exit_code == 2 and "no argument start" in wrong.output
+    assert "start_date" in wrong.output, "the valid arguments are listed"
+    failed = runner.invoke(app, ["call", "floor_simulate", '{"new_floor": -1}'])
+    assert failed.exit_code == 1 and "cannot be negative" in failed.output
+    assert "Traceback" not in failed.output
     assert runner.invoke(app, ["hello"]).exit_code == 0 and extra == ["hi"]
     assert runner.invoke(app, ["serve", "--transport", "carrier-pigeon"]).exit_code != 0
