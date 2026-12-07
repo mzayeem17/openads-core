@@ -119,6 +119,10 @@ async def test_guarded_write_over_mcp(rt: Runtime, rt_readonly: Runtime) -> None
             client, "pause_or_resume", {"entity_id": "li-5001", "action": "pause", "dry_run": False}
         )
         assert refused.is_error
+        assert (
+            "Write refused" in refused.content[0].text
+            and "confirm_token" in refused.content[0].text
+        )
         ok = await _call(
             client,
             "pause_or_resume",
@@ -142,3 +146,10 @@ async def test_guarded_write_over_mcp(rt: Runtime, rt_readonly: Runtime) -> None
             },
         )
         assert blocked.is_error
+        assert "writes are disabled" in blocked.content[0].text
+
+
+async def test_bad_argument_reaches_the_model(rt: Runtime) -> None:
+    async with Client(build_server(PRODUCT, rt, "yield")) as client:
+        res = await _call(client, "floor_simulate", {"new_floor": -1})
+    assert res.is_error and "cannot be negative" in res.content[0].text

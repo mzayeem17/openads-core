@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import functools
 from collections.abc import Callable
+from typing import Any
 
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.prompts import Prompt
 from mcp_types import ToolAnnotations
 
+from openads_core.connectors.base import ConnectorError
+from openads_core.guard import WriteBlocked
 from openads_core.product import CREDIT, Product
 from openads_core.profiles import select_tools
 from openads_core.runtime import Runtime
@@ -27,6 +32,26 @@ How to use the tools:
 """
 
 
+def explained(fn: Callable[..., Any]) -> Callable[..., Any]:
+    """Pass the reason for a refusal or a bad argument on to the model.
+
+    The SDK hides the text of unexpected exceptions ("Error executing tool x"). A refused write,
+    a wrong argument or a connector failure is something the model should read and act on, so
+    those are raised as ``ToolError`` with their message. Anything else stays hidden.
+    """
+
+    @functools.wraps(fn)
+    def run(*args: Any, **kwargs: Any) -> Any:
+        try:
+            return fn(*args, **kwargs)
+        except WriteBlocked as exc:
+            raise ToolError(f"Write refused: {exc}") from exc
+        except (ValueError, ConnectorError, FileNotFoundError) as exc:
+            raise ToolError(str(exc)) from exc
+
+    return run
+
+
 def build_server(product: Product, rt: Runtime, profile: str = "all") -> MCPServer:
     server: MCPServer = MCPServer(
         name=product.name,
@@ -37,7 +62,7 @@ def build_server(product: Product, rt: Runtime, profile: str = "all") -> MCPServ
     specs = select_tools(all_tools(product, rt), profile, product.profiles)
     for spec in specs:
         server.add_tool(
-            spec.fn,
+            explained(spec.fn),
             name=spec.name,
             title=spec.title,
             annotations=ToolAnnotations(
