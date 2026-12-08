@@ -32,6 +32,14 @@ OpenAds core solves that once. A platform is described by a small connector; the
 - **A demo world.** 90 days of synthetic display, video and CTV data with planted problems, so every tool can be tried with no account.
 - **A product kit.** Declare a name, connectors and tools; core builds the MCP server, persona profiles and command line.
 
+## Install
+
+```bash
+pip install openads-core      # or: uv add openads-core
+```
+
+It is on [PyPI](https://pypi.org/project/openads-core/) and needs Python 3.11 or newer.
+
 ## What is in here
 
 | Piece | Module | What it does |
@@ -82,6 +90,8 @@ Money is always `{amount, currency}`. Rates are fractions (`0.25` = 25 %). Every
 ## Development
 
 ```bash
+git clone https://github.com/mzayeem17/openads-core.git
+cd openads-core
 uv sync
 uv run pytest --cov
 uv run ruff check . && uv run ruff format --check .
