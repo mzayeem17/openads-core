@@ -60,7 +60,7 @@ def test_cli_commands(env: Path) -> None:
 
     app = make_cli(replace(PRODUCT, extend_cli=extend))
     assert "openads-test 0.0.0" in runner.invoke(app, ["--version"]).output
-    assert "Mohttashim Zayeem Chekan" in CREDIT and "OpenAds by Zayeem" in CREDIT
+    assert "OpenAds by Zayeem" in CREDIT
     out = runner.invoke(app, ["tools", "--profile", "yield"]).output
     assert "revenue_summary" in out and "pause_or_resume" not in out
     res = runner.invoke(app, ["call", "list_accounts"])

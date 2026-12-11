@@ -106,7 +106,7 @@ If you are building on core and something is missing, please [open an issue](htt
 
 ## License
 
-MIT — see [LICENSE](LICENSE). OpenAds by Zayeem · © 2026 Mohttashim Zayeem Chekan.
+MIT — see [LICENSE](LICENSE). OpenAds by Zayeem.
 
 [OpenAds GAM]: https://github.com/mzayeem17/openads-gam
 [OpenAds SpringServe]: https://github.com/mzayeem17/openads-springserve

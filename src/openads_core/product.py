@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 ConnectorFactory = Callable[["Settings", "ReportCache"], "list[Connector]"]
 ToolModule = Callable[["Runtime"], "list[ToolSpec]"]
 
-CREDIT = "OpenAds by Zayeem · © Mohttashim Zayeem Chekan · MIT licence"
+CREDIT = "OpenAds by Zayeem · MIT licence"
 
 
 @dataclass(frozen=True)
